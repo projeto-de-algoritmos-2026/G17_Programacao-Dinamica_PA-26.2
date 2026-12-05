@@ -1,4 +1,4 @@
-<h1><font size="6"><b>Nome do Projeto</b></font><br></h1>
+<h1><font size="6"><b>CloudPilot</b></font><br></h1>
 <h3><b>Número da Lista:</b> 17<br></h3>
 <h3><i>Conteúdo da disciplina:</i> Programação Dinâmica<br></h3>
 <h3>Alunos</h3>
@@ -11,23 +11,113 @@
 ---
 
 ## Sobre
+O **CloudPilot** é uma ferramenta web que ajuda a tomar **decisões financeiras e operacionais** em nuvem e machine learning. Você coloca os dados e ele escolhe a opção de maior retorno, em dois problemas:
 
-Descreva os objetivos do seu projeto e como ele funciona. 
+- **Orçamento de nuvem:** com um orçamento mensal (por exemplo, R$ 1.000), quais serviços e instâncias contratar para ter o maior retorno? Resolvido com o **Problema da Mochila 0/1**.
+- **Reservas de GPU:** várias equipes pedem a mesma GPU em horários que se cruzam. Quais pedidos aceitar para o dia render mais? Resolvido com **Weighted Interval Scheduling**.
+
+Cada problema roda a **programação dinâmica** (versões iterativa e memoizada) e **algoritmos gulosos** (um no orçamento, dois nas reservas de GPU), e compara os resultados em reais. O guloso decide rápido, mas cai em armadilhas; os cenários prontos mostram exatamente onde.
+
+O site também mostra como a programação dinâmica chegou à resposta: no orçamento, a tabela `dp[i][w]` com o caminho da reconstrução; nas reservas de GPU, os pedidos na ordem de término com `p(j)` e `OPT(j)`.
+
+Todos os valores estão em **reais (R$)**: custo e retorno em R$/mês, horários em horas do dia (0h a 24h). As unidades ficam em [`backend/core/unidades.py`](backend/core/unidades.py).
 
 ## Screenshots
+<table align="center">
+  <!-- LINHA 1 -->
+  <tr>
+    <td align="center">
+      <b>1. Página inicial</b><br>
+      <img src="assets/images/inicio.png" width="400">
+    </td>
+    <td align="center">
+      <b>2. Orçamento: dados de entrada</b><br>
+      <img src="assets/images/orcamento-configuracoes.png" width="400">
+    </td>
+  </tr>
 
-Adicione 3 ou mais screenshots do projeto em funcionamento.
+  <!-- LINHA 2 -->
+  <tr>
+    <td align="center">
+      <b>3. Orçamento: resultado e tabela dp</b><br>
+      <img src="assets/images/orcamento-resultados.png" width="400">
+    </td>
+    <td align="center">
+      <b>4. Reservas de GPU: o dia e o vetor OPT</b><br>
+      <img src="assets/images/reservas-gpu.png" width="400">
+    </td>
+  </tr>
+</table>
 
 ## Instalação
 
-Linguagem: xxxxxx<br>
-Framework: (caso exista)<br>
-Descreva os pré-requisitos para rodar o seu projeto e os comandos necessários.
+**Linguagens:** Python e JavaScript · **Frameworks:** FastAPI e React (Vite) · **Pré-requisitos:** Python 3.12+, Node.js 20.19+ e Git
+
+```bash
+git clone https://github.com/projeto-de-algoritmos-2026/G17_Programacao-Dinamica_PA-26.2.git
+```
+
+```bash
+cd G17_Programacao-Dinamica_PA-26.2
+```
+
+```bash
+python -m venv venv
+```
+
+```bash
+source venv/bin/activate        # Windows: venv\Scripts\activate
+```
+
+```bash
+pip install -r backend/requirements.txt
+```
+
+```bash
+cd frontend && npm install && cd ..
+```
 
 ## Uso
+Em um terminal, na raiz do projeto, suba o backend:
 
-Explique como usar seu projeto caso haja algum passo a passo após o comando de execução.
+```bash
+uvicorn backend.main:app --reload
+```
+
+Em outro terminal, suba o frontend:
+
+```bash
+cd frontend && npm run dev
+```
+
+Acesse http://localhost:5173. O Vite repassa as chamadas de `/api` para o backend na porta 8000, então os dois precisam estar rodando.
+
+Em cada página: escolha um cenário pronto (os marcados com “armadilha” foram montados para o guloso errar) ou edite a tabela, e clique em **Calcular**.
+
+## Testes
+```bash
+pip install -r backend/requirements-dev.txt
+python -m pytest
+```
+
+Os testes comparam a PD com força bruta em entradas aleatórias, conferem que os gulosos caem nas armadilhas dos cenários e testam a API.
+
+## Estrutura
+```
+backend/
+  core/solvers/   mochila e interval scheduling (PD e guloso)
+  core/dados/     cenários prontos e catálogo AWS em R$
+  core/unidades.py
+  api/            rotas FastAPI
+  schemas/        contratos Pydantic
+frontend/src/
+  paginas/        uma página por arquivo
+  componentes/    peças reaproveitadas entre páginas (tabela dp, placar, cronograma)
+  estilos/        CSS global e das páginas de ferramenta
+  utils/          formatação em R$ e a mochila da demonstração inicial
+  rotas.jsx       lista de páginas (adicione aqui as novas)
+tests/            testes com pytest
+```
 
 ## Outros
-
-Quaisquer outras informações sobre seu projeto podem ser descritas abaixo.
+O catálogo de instâncias usa preços de referência da AWS (us-east-1, sob demanda) convertidos de dólar a R$ 5,50 e arredondados. Serve para dar escala aos exemplos, não como cotação.
