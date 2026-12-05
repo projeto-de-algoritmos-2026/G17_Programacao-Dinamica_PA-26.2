@@ -1,0 +1,149 @@
+/* Entrada e resultado das ferramentas. */
+
+.grade-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.descricao-cenario { color: var(--tinta-suave); max-width: 72ch; margin: 0 0 1.5rem; }
+
+table input { min-width: 90px; }
+
+.acoes { display: flex; justify-content: flex-end; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem; }
+
+/* ---------- Resultado ---------- */
+
+.resultado-frase { font-size: 1.15rem; max-width: 64ch; margin: 0 0 1.5rem; }
+
+.placar { display: grid; gap: 0.6rem; max-width: 760px; }
+
+.placar-linha {
+  display: grid;
+  grid-template-columns: 13rem 1fr 7rem;
+  gap: 1rem;
+  align-items: center;
+}
+
+.placar-nome { font-weight: 600; font-size: 0.95rem; }
+.placar-trilho { height: 14px; background: var(--trilho); border-radius: 3px; overflow: hidden; }
+.placar-barra { display: block; height: 100%; border-radius: 3px; }
+.placar-pd .placar-barra { background: var(--pd); }
+.placar-guloso .placar-barra { background: var(--guloso); }
+.placar-valor { font-family: var(--mono); font-weight: 700; text-align: right; }
+.placar-pd .placar-valor { color: var(--pd-texto); }
+
+/* ---------- Tabela dp[i][w] ---------- */
+
+.tabela-dp, .cronograma { margin: 0; }
+.tabela-dp-rolagem, .cronograma-rolagem { overflow-x: auto; padding-bottom: 0.25rem; }
+
+.tabela-dp-grade { display: grid; gap: 2px; min-width: max-content; font-family: var(--mono); font-size: 0.78rem; }
+
+.tdp-canto { font-family: var(--sans); font-size: 0.75rem; color: var(--tinta-suave); align-self: end; padding-bottom: 0.3rem; }
+.tdp-coluna { text-align: right; padding: 0 0.4rem 0.3rem; color: var(--tinta-suave); font-size: 0.72rem; align-self: end; }
+
+.tdp-rotulo {
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-right: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tdp-i { font-family: var(--mono); font-size: 0.72rem; color: var(--tinta-suave); width: 1.2rem; text-align: right; flex: none; }
+.tdp-escolhido { color: var(--pd-texto); font-weight: 700; }
+
+.tdp-celula {
+  text-align: right;
+  padding: 0.35rem 0.4rem;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--pd) calc(var(--t) * 30%), #fff);
+  outline: 1px solid var(--linha);
+  outline-offset: -1px;
+}
+
+.tdp-caminho { outline: 2px solid var(--tinta); outline-offset: -2px; font-weight: 700; }
+
+.tabela-dp figcaption, .cronograma figcaption { font-size: 0.875rem; color: var(--tinta-suave); max-width: 80ch; margin-top: 0.9rem; }
+
+/* ---------- Cronograma das GPUs ---------- */
+
+.cronograma-tabela { min-width: 860px; }
+.cronograma-tabela th { vertical-align: bottom; }
+.cronograma-tabela td { border-bottom: 1px solid var(--linha); padding: 0.45rem 0.35rem; vertical-align: middle; }
+
+.cg-j { width: 2rem; font-family: var(--mono); color: var(--tinta-suave); text-align: right; }
+.cg-nome { width: 13rem; }
+.cg-detalhe { display: block; font-size: 0.78rem; color: var(--tinta-suave); }
+.cg-aceita .cg-nome { font-weight: 700; }
+.cg-aceita .cg-detalhe { font-weight: 400; }
+.cg-base td { color: var(--tinta-suave); font-size: 0.875rem; }
+
+.cg-dia { position: relative; padding-right: 1.25rem !important; }
+.cg-escala { position: relative; display: block; height: 1rem; font-family: var(--mono); font-size: 0.68rem; font-weight: 400; }
+.cg-escala span { position: absolute; transform: translateX(-50%); }
+.cg-escala span:first-child { transform: none; }
+.cg-escala span:last-child { transform: translateX(-100%); }
+
+.cg-trilho {
+  position: relative;
+  display: block;
+  height: 18px;
+  background: repeating-linear-gradient(90deg, var(--linha) 0 1px, transparent 1px calc(100% / 8));
+}
+
+.cg-bloco { position: absolute; top: 2px; bottom: 2px; border-radius: 2px; background: #fff; border: 1.5px solid var(--linha-forte); }
+.cg-bloco-pd { background: var(--pd); border-color: var(--pd); }
+
+.cg-marca { width: 2.6rem; text-align: center; }
+th.cg-marca { font-size: 0.75rem; }
+
+.marca-ponto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--linha-forte); }
+.ligada-pd { background: var(--pd); border-color: var(--pd); }
+.ligada-guloso { background: var(--guloso); border-color: var(--guloso); }
+
+.cg-num { width: 5.5rem; text-align: right; font-family: var(--mono); font-size: 0.85rem; }
+.cg-opt { font-weight: 700; }
+
+/* ---------- Escolhas de cada algoritmo ---------- */
+
+.escolhas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; margin-top: 2.5rem; }
+
+.escolha h4 { display: flex; align-items: center; gap: 0.5rem; font-size: 1rem; margin-bottom: 0.6rem; }
+.escolha h4::before { content: ''; width: 10px; height: 10px; border-radius: 50%; }
+.escolha-pd h4::before { background: var(--pd); }
+.escolha-guloso h4::before { background: var(--guloso); }
+
+.escolha ul { list-style: none; margin: 0; padding: 0; }
+.escolha li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--linha); }
+.escolha li small { color: var(--tinta-suave); font-family: var(--mono); font-size: 0.75rem; margin-left: 0.3rem; }
+.escolha li .numero { font-family: var(--mono); }
+
+.escolha-uso { display: flex; align-items: center; gap: 0.75rem; font-size: 0.875rem; color: var(--tinta-suave); margin: 0.75rem 0 0; }
+.escolha-medidor { flex: 0 0 120px; height: 6px; background: var(--trilho); border-radius: 3px; overflow: hidden; }
+.escolha-medidor span { display: block; height: 100%; }
+.escolha-pd .escolha-medidor span { background: var(--pd); }
+.escolha-guloso .escolha-medidor span { background: var(--guloso); }
+
+.passos { margin-top: 0.75rem; font-size: 0.875rem; }
+.passos summary { cursor: pointer; font-weight: 600; color: var(--tinta-suave); }
+.passos summary:hover { color: var(--tinta); }
+.passos-total { font-weight: 400; }
+.passos ol { padding-left: 1.4rem; margin: 0.5rem 0 0; font-family: var(--mono); font-size: 0.78rem; }
+.passos li { margin: 0.3rem 0; }
+
+.conferencia { font-size: 0.875rem; color: var(--tinta-suave); margin-top: 2.5rem; }
+
+@media (max-width: 640px) {
+  .placar-linha { grid-template-columns: 1fr auto; }
+  .placar-trilho { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* nomes dos serviços ficam parados quando a tabela rola para o lado */
+.tdp-rotulo, .tdp-canto { position: sticky; left: 0; z-index: 1; background: var(--fundo); }
