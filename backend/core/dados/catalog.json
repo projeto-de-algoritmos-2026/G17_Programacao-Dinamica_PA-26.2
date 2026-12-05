@@ -1,73 +1,80 @@
 {
-  "fonte": "Referência AWS EC2 (us-east-1, sob demanda), convertida de dólar a R$ 5,50 por US$ 1 e arredondada para reais inteiros",
+  "fonte": "Preços de referência da AWS EC2 (us-east-1, sob demanda), convertidos de dólar a R$ 5,50 por US$ 1 e arredondados para reais inteiros. O nome técnico de cada máquina fica em referencia_aws.",
   "moeda": "R$",
   "unidade_custo": "R$/mês",
   "instancias": [
     {
-      "instancia": "t3.medium",
-      "categoria": "General Purpose",
+      "instancia": "Básico",
+      "referencia_aws": "t3.medium",
+      "categoria": "Uso geral",
       "vcpu": 2,
       "ram_gb": 4,
       "custo_mensal": 165,
       "economia_reserva_1ano_mensal": 60,
-      "descricao": "APIs leves, gateways e microsserviços"
+      "descricao": "Sites pequenos, bots e tarefas leves"
     },
     {
-      "instancia": "m6i.large",
-      "categoria": "General Purpose",
+      "instancia": "Padrão",
+      "referencia_aws": "m6i.large",
+      "categoria": "Uso geral",
       "vcpu": 2,
       "ram_gb": 8,
       "custo_mensal": 385,
       "economia_reserva_1ano_mensal": 143,
-      "descricao": "Backends web e filas de mensageria"
+      "descricao": "Sistemas web e envio de e-mails"
     },
     {
-      "instancia": "c6i.xlarge",
-      "categoria": "Compute Optimized",
+      "instancia": "Rápido",
+      "referencia_aws": "c6i.xlarge",
+      "categoria": "Processamento",
       "vcpu": 4,
       "ram_gb": 8,
       "custo_mensal": 682,
       "economia_reserva_1ano_mensal": 258,
-      "descricao": "Processamento de vídeo, compilação e ETL"
+      "descricao": "Relatórios, vídeos e cálculos pesados"
     },
     {
-      "instancia": "r6i.xlarge",
-      "categoria": "Memory Optimized",
+      "instancia": "Muita memória",
+      "referencia_aws": "r6i.xlarge",
+      "categoria": "Memória",
       "vcpu": 4,
       "ram_gb": 32,
       "custo_mensal": 1012,
       "economia_reserva_1ano_mensal": 380,
-      "descricao": "Cache Redis distribuído e analytics em memória"
+      "descricao": "Bancos de dados e painéis com muitos dados"
     },
     {
-      "instancia": "g5.xlarge",
-      "categoria": "Accelerated Computing",
+      "instancia": "Com GPU",
+      "referencia_aws": "g5.xlarge",
+      "categoria": "GPU",
       "vcpu": 4,
       "ram_gb": 16,
       "gpu": "1x NVIDIA A10G (24 GB)",
       "custo_mensal": 4042,
       "economia_reserva_1ano_mensal": 1540,
-      "descricao": "Inferência de LLMs e visão computacional"
+      "descricao": "Chatbots e reconhecimento de imagens"
     },
     {
-      "instancia": "g5.2xlarge",
-      "categoria": "Accelerated Computing",
+      "instancia": "Com GPU maior",
+      "referencia_aws": "g5.2xlarge",
+      "categoria": "GPU",
       "vcpu": 8,
       "ram_gb": 32,
       "gpu": "1x NVIDIA A10G (24 GB)",
       "custo_mensal": 4868,
       "economia_reserva_1ano_mensal": 1870,
-      "descricao": "Fine-tuning leve e batch inference"
+      "descricao": "Treinar modelos pequenos"
     },
     {
-      "instancia": "p4d.24xlarge",
-      "categoria": "Accelerated Computing",
+      "instancia": "Supercomputador",
+      "referencia_aws": "p4d.24xlarge",
+      "categoria": "GPU",
       "vcpu": 96,
       "ram_gb": 1152,
       "gpu": "8x NVIDIA A100 (40 GB)",
       "custo_mensal": 131450,
       "economia_reserva_1ano_mensal": 50050,
-      "descricao": "Treinamento distribuído de modelos fundacionais"
+      "descricao": "Treinar modelos enormes, com 8 GPUs"
     }
   ]
 }

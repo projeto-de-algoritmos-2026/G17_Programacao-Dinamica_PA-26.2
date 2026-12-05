@@ -10,7 +10,7 @@ class WorkloadInput(BaseModel):
     instancia: str
     custo: int = Field(ge=0, description="Custo em R$/mês")
     valor: int = Field(ge=0, description="Retorno estimado em R$/mês")
-    categoria: str = "Compute"
+    categoria: str = "Uso geral"
     vcpu: int = Field(default=0, ge=0)
     ram_gb: int = Field(default=0, ge=0)
 
@@ -63,7 +63,7 @@ class ReservaGPUInput(BaseModel):
     inicio: int = Field(ge=0, lt=HORIZONTE_MAXIMO, description="Hora de início (0 a 23)")
     fim: int = Field(gt=0, le=HORIZONTE_MAXIMO, description="Hora de término (1 a 24)")
     valor: int = Field(ge=0, description="Retorno estimado da reserva em R$")
-    gpu_tipo: str = "NVIDIA A100"
+    gpu_tipo: str = "GPU do laboratório"
 
     @model_validator(mode="after")
     def validar_intervalo(self) -> "ReservaGPUInput":

@@ -19,7 +19,7 @@ function copiarWorkload(w) {
 }
 
 function novoWorkload() {
-  return { id: `w${Date.now()}`, nome: 'Novo serviço', instancia: 't3.medium', custo: 0, valor: 0, categoria: 'Compute', vcpu: 0, ram_gb: 0 }
+  return { id: `w${Date.now()}`, nome: 'Novo serviço', instancia: 'Básico', custo: 0, valor: 0, categoria: 'Uso geral', vcpu: 0, ram_gb: 0 }
 }
 
 export default function Orcamento() {
@@ -82,8 +82,8 @@ export default function Orcamento() {
   return (
     <div className="pagina">
       <header className="pagina-topo">
-        <h1>Orçamento de nuvem</h1>
-        <p>Quais serviços contratar com o orçamento do mês para ter o maior retorno? Problema da mochila 0/1.</p>
+        <h1>Orçamento de servidores</h1>
+        <p>Com o dinheiro que dá para gastar no mês, quais serviços colocar no ar para ter o maior retorno? Problema da mochila 0/1.</p>
       </header>
 
       <Aviso>{erroPresets}</Aviso>
@@ -105,7 +105,7 @@ export default function Orcamento() {
             <thead>
               <tr>
                 <th>Serviço</th>
-                <th>Instância</th>
+                <th>Plano</th>
                 <th className="numero">Custo (R$/mês)</th>
                 <th className="numero">Retorno (R$/mês)</th>
                 <th className="numero">Retorno por real</th>

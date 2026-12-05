@@ -15,9 +15,9 @@ export default function Inicio() {
             <br />A programação dinâmica decide certo.
           </h1>
           <p className="inicio-lide">
-            O CloudPilot resolve dois problemas de nuvem e machine learning, orçamento e reserva de GPU, com os
-            dois métodos ao mesmo tempo. Você vê o resultado de cada um em reais e a tabela que a programação
-            dinâmica montou para chegar lá.
+            O CloudPilot resolve dois problemas comuns de quem usa computação: o que dá para colocar no ar com
+            o orçamento do mês e quem usa a GPU do laboratório em cada horário. Ele roda os dois métodos, mostra o
+            resultado de cada um em reais e a tabela que a programação dinâmica montou para chegar lá.
           </p>
         </div>
         <MochilaAnimada />

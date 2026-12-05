@@ -75,7 +75,7 @@ export default function CronogramaGPU({ pd, termino, valor, horizonte = 24 }) {
       <figcaption>
         Pedidos em azul foram aceitos pela programação dinâmica. <b>p(j)</b> é o último pedido que termina antes de
         <i> j</i> começar; <b>OPT(j)</b> é o melhor valor usando só os pedidos 1 a <i>j</i>. G1 aceita quem termina
-        primeiro; G2, quem paga mais.
+        primeiro; G2, o pedido que vale mais.
       </figcaption>
     </figure>
   )

@@ -11,10 +11,10 @@
 ---
 
 ## Sobre
-O **CloudPilot** é uma ferramenta web que ajuda a tomar **decisões financeiras e operacionais** em nuvem e machine learning. Você coloca os dados e ele escolhe a opção de maior retorno, em dois problemas:
+O **CloudPilot** é uma ferramenta web que ajuda a decidir **como gastar recursos de computação**. Você coloca os dados e ele escolhe a opção de maior retorno, em dois problemas:
 
-- **Orçamento de nuvem:** com um orçamento mensal (por exemplo, R$ 1.000), quais serviços e instâncias contratar para ter o maior retorno? Resolvido com o **Problema da Mochila 0/1**.
-- **Reservas de GPU:** várias equipes pedem a mesma GPU em horários que se cruzam. Quais pedidos aceitar para o dia render mais? Resolvido com **Weighted Interval Scheduling**.
+- **Orçamento de servidores:** com o que dá para gastar no mês (por exemplo, os R$ 1.000 de uma empresa júnior), quais serviços colocar no ar para ter o maior retorno? Resolvido com o **Problema da Mochila 0/1**.
+- **Reservas de GPU:** vários grupos pedem a GPU do laboratório em horários que se cruzam. Quais pedidos aceitar para o dia render mais? Resolvido com **escalonamento de intervalos com peso** (*weighted interval scheduling*).
 
 Cada problema roda a **programação dinâmica** (versões iterativa e memoizada) e **algoritmos gulosos** (um no orçamento, dois nas reservas de GPU), e compara os resultados em reais. O guloso decide rápido, mas cai em armadilhas; os cenários prontos mostram exatamente onde.
 
@@ -106,7 +106,7 @@ Os testes comparam a PD com força bruta em entradas aleatórias, conferem que o
 ```
 backend/
   core/solvers/   mochila e interval scheduling (PD e guloso)
-  core/dados/     cenários prontos e catálogo AWS em R$
+  core/dados/     cenários prontos e catálogo de planos em R$
   core/unidades.py
   api/            rotas FastAPI
   schemas/        contratos Pydantic
@@ -120,4 +120,4 @@ tests/            testes com pytest
 ```
 
 ## Outros
-O catálogo de instâncias usa preços de referência da AWS (us-east-1, sob demanda) convertidos de dólar a R$ 5,50 e arredondados. Serve para dar escala aos exemplos, não como cotação.
+Os planos do catálogo (Básico, Padrão, Rápido, Muita memória, Com GPU...) usam preços de referência de máquinas da AWS (us-east-1, sob demanda), convertidos de dólar a R$ 5,50 e arredondados; o nome técnico de cada máquina fica no campo `referencia_aws` de [`catalog.json`](backend/core/dados/catalog.json). Os preços servem para dar escala aos exemplos, não como cotação.

@@ -74,12 +74,12 @@ table input { min-width: 90px; }
 
 /* ---------- Cronograma das GPUs ---------- */
 
-.cronograma-tabela { min-width: 860px; }
+.cronograma-tabela { min-width: 900px; }
 .cronograma-tabela th { vertical-align: bottom; }
 .cronograma-tabela td { border-bottom: 1px solid var(--linha); padding: 0.45rem 0.35rem; vertical-align: middle; }
 
 .cg-j { width: 2rem; font-family: var(--mono); color: var(--tinta-suave); text-align: right; }
-.cg-nome { width: 13rem; }
+.cg-nome { width: 17rem; }
 .cg-detalhe { display: block; font-size: 0.78rem; color: var(--tinta-suave); }
 .cg-aceita .cg-nome { font-weight: 700; }
 .cg-aceita .cg-detalhe { font-weight: 400; }

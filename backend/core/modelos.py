@@ -11,7 +11,7 @@ class Workload:
     instancia: str
     custo: int
     valor: int
-    categoria: str = "Compute"
+    categoria: str = "Uso geral"
     vcpu: int = 0
     ram_gb: int = 0
 
@@ -32,7 +32,7 @@ class ReservaGPU:
     inicio: int
     fim: int
     valor: int
-    gpu_tipo: str = "NVIDIA A100"
+    gpu_tipo: str = "GPU do laboratório"
 
     @property
     def duracao(self) -> int:

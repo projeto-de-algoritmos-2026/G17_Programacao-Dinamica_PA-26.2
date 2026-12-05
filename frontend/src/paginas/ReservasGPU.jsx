@@ -19,7 +19,7 @@ function copiarReserva(r) {
 }
 
 function novaReserva() {
-  return { id: `r${Date.now()}`, nome: 'Nova reserva', equipe: 'Equipe', inicio: 0, fim: 1, valor: 0, gpu_tipo: 'NVIDIA A100' }
+  return { id: `r${Date.now()}`, nome: 'Novo pedido', equipe: 'Grupo', inicio: 0, fim: 1, valor: 0, gpu_tipo: 'GPU do laboratório' }
 }
 
 export default function ReservasGPU() {
@@ -69,7 +69,7 @@ export default function ReservasGPU() {
     <div className="pagina">
       <header className="pagina-topo">
         <h1>Reservas de GPU</h1>
-        <p>Várias equipes querem a mesma GPU. Quais pedidos aceitar para o dia render mais? Interval scheduling ponderado.</p>
+        <p>Vários grupos querem usar a GPU do laboratório no mesmo dia. Quais pedidos aceitar para o dia render mais? Escalonamento de intervalos com peso.</p>
       </header>
 
       <Aviso>{erroPresets}</Aviso>
@@ -87,7 +87,7 @@ export default function ReservasGPU() {
             <thead>
               <tr>
                 <th>Pedido</th>
-                <th>Equipe</th>
+                <th>Quem pediu</th>
                 <th className="numero">Início (h)</th>
                 <th className="numero">Fim (h)</th>
                 <th className="numero">Valor (R$)</th>
@@ -133,7 +133,7 @@ function Resultados({ resultado }) {
       <h2>Resultado</h2>
       <p className="resultado-frase">
         {pdVenceu
-          ? `A programação dinâmica rende ${formatarReais(pd.valor_total - melhorGuloso)} a mais que o melhor guloso: ${formatarPercentual(comparativo.ganho_percentual_termino)} sobre quem aceita o que termina primeiro e ${formatarPercentual(comparativo.ganho_percentual_valor)} sobre quem aceita o que paga mais.`
+          ? `A programação dinâmica rende ${formatarReais(pd.valor_total - melhorGuloso)} a mais que o melhor guloso: ${formatarPercentual(comparativo.ganho_percentual_termino)} sobre quem aceita o que termina primeiro e ${formatarPercentual(comparativo.ganho_percentual_valor)} sobre quem aceita o que vale mais.`
           : 'Neste caso um guloso chegou ao mesmo valor. Experimente o cenário de armadilha.'}
       </p>
 

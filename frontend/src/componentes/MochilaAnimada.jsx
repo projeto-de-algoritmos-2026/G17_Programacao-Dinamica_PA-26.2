@@ -3,12 +3,12 @@ import { useEffect, useState } from 'react'
 import { preencherMochila, reconstruirMochila } from '../utils/mochila.js'
 
 // Exemplo pequeno, em centenas de reais, montado para o guloso errar:
-// o Cron tem a melhor razão retorno ÷ custo e ocupa o espaço da dupla ótima.
+// os Lembretes têm o melhor retorno por real e ocupam o espaço da dupla ótima.
 const ITENS = [
-  { nome: 'Cron', custo: 1, valor: 2 },
-  { nome: 'Treino', custo: 3, valor: 5 },
-  { nome: 'Data lake', custo: 3, valor: 5 },
-  { nome: 'Gateway', custo: 2, valor: 2 },
+  { nome: 'Lembretes', custo: 1, valor: 2 },
+  { nome: 'Loja', custo: 3, valor: 5 },
+  { nome: 'Agenda', custo: 3, valor: 5 },
+  { nome: 'Site', custo: 2, valor: 2 },
 ]
 const CAPACIDADE = 6
 const DP = preencherMochila(ITENS, CAPACIDADE)
@@ -75,8 +75,8 @@ export default function MochilaAnimada() {
       </div>
       <figcaption>
         <span>
-          Orçamento de R$ 600. O guloso pega o Cron primeiro e chega a <b className="cor-guloso">R$ 900</b>.
-          A tabela mostra que Treino + Data lake dão <b className="cor-pd">R$ 1.000</b>.
+          Orçamento de R$ 600. O guloso pega os Lembretes primeiro e chega a <b className="cor-guloso">R$ 900</b>.
+          A tabela mostra que Loja + Agenda dão <b className="cor-pd">R$ 1.000</b>.
         </span>
         <button className="botao-texto" onClick={() => setRodada((r) => r + 1)} disabled={!pronto}>
           Rodar de novo
