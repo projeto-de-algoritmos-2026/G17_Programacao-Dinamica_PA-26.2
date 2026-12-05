@@ -1,0 +1,73 @@
+{
+  "fonte": "Referência AWS EC2 (us-east-1, sob demanda), convertida de dólar a R$ 5,50 por US$ 1 e arredondada para reais inteiros",
+  "moeda": "R$",
+  "unidade_custo": "R$/mês",
+  "instancias": [
+    {
+      "instancia": "t3.medium",
+      "categoria": "General Purpose",
+      "vcpu": 2,
+      "ram_gb": 4,
+      "custo_mensal": 165,
+      "economia_reserva_1ano_mensal": 60,
+      "descricao": "APIs leves, gateways e microsserviços"
+    },
+    {
+      "instancia": "m6i.large",
+      "categoria": "General Purpose",
+      "vcpu": 2,
+      "ram_gb": 8,
+      "custo_mensal": 385,
+      "economia_reserva_1ano_mensal": 143,
+      "descricao": "Backends web e filas de mensageria"
+    },
+    {
+      "instancia": "c6i.xlarge",
+      "categoria": "Compute Optimized",
+      "vcpu": 4,
+      "ram_gb": 8,
+      "custo_mensal": 682,
+      "economia_reserva_1ano_mensal": 258,
+      "descricao": "Processamento de vídeo, compilação e ETL"
+    },
+    {
+      "instancia": "r6i.xlarge",
+      "categoria": "Memory Optimized",
+      "vcpu": 4,
+      "ram_gb": 32,
+      "custo_mensal": 1012,
+      "economia_reserva_1ano_mensal": 380,
+      "descricao": "Cache Redis distribuído e analytics em memória"
+    },
+    {
+      "instancia": "g5.xlarge",
+      "categoria": "Accelerated Computing",
+      "vcpu": 4,
+      "ram_gb": 16,
+      "gpu": "1x NVIDIA A10G (24 GB)",
+      "custo_mensal": 4042,
+      "economia_reserva_1ano_mensal": 1540,
+      "descricao": "Inferência de LLMs e visão computacional"
+    },
+    {
+      "instancia": "g5.2xlarge",
+      "categoria": "Accelerated Computing",
+      "vcpu": 8,
+      "ram_gb": 32,
+      "gpu": "1x NVIDIA A10G (24 GB)",
+      "custo_mensal": 4868,
+      "economia_reserva_1ano_mensal": 1870,
+      "descricao": "Fine-tuning leve e batch inference"
+    },
+    {
+      "instancia": "p4d.24xlarge",
+      "categoria": "Accelerated Computing",
+      "vcpu": 96,
+      "ram_gb": 1152,
+      "gpu": "8x NVIDIA A100 (40 GB)",
+      "custo_mensal": 131450,
+      "economia_reserva_1ano_mensal": 50050,
+      "descricao": "Treinamento distribuído de modelos fundacionais"
+    }
+  ]
+}
