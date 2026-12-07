@@ -1,11 +1,20 @@
+import { useState } from 'react'
+
 import { formatarHora, formatarReais } from '../utils/formatar.js'
 
 const HORAS = [0, 3, 6, 9, 12, 15, 18, 21, 24]
+
+function conflitam(a, b) {
+  return a.id !== b.id && a.inicio < b.fim && b.inicio < a.fim
+}
 
 // Os pedidos na ordem em que a programação dinâmica os vê (por hora de término).
 // À esquerda, o dia; à direita, quem aceitou cada pedido e as colunas p(j) e OPT(j)
 // da recorrência OPT(j) = max(vⱼ + OPT(p(j)), OPT(j − 1)).
 export default function CronogramaGPU({ pd, termino, valor, horizonte = 24 }) {
+  const [fixadoJ, setFixadoJ] = useState(null)
+  const [hoverJ, setHoverJ] = useState(null)
+
   const ordenadas = pd.reservas_ordenadas
   const aceitas = {
     pd: new Set(pd.reservas_aceitas.map((r) => r.id)),
@@ -17,13 +26,101 @@ export default function CronogramaGPU({ pd, termino, valor, horizonte = 24 }) {
   const perdaG2 = pd.valor_total - valor.valor_total
   const temIsca = ordenadas.some((r) => !aceitas.pd.has(r.id) && (aceitas.termino.has(r.id) || aceitas.valor.has(r.id)))
 
+  const jAtivoRaw = fixadoJ ?? hoverJ
+  const jAtivo = jAtivoRaw && jAtivoRaw >= 1 && jAtivoRaw <= ordenadas.length ? jAtivoRaw : null
+
+  const reservaAtiva = jAtivo ? ordenadas[jAtivo - 1] : null
+  const predJ = jAtivo ? pd.predecessores[jAtivo] : null
+  const reservaPred = predJ && predJ > 0 ? ordenadas[predJ - 1] : null
+  const conflitosAtivos = reservaAtiva ? ordenadas.filter((outra) => conflitam(reservaAtiva, outra)) : []
+  const idsConflito = new Set(conflitosAtivos.map((c) => c.id))
+
+  function alternarFixacao(j) {
+    setFixadoJ((atual) => (atual === j ? null : j))
+  }
+
   return (
     <figure className="cronograma">
       <div className="tdp-legenda" aria-label="Legenda do cronograma">
         <span><i className="cg-amostra cg-amostra-pd" /> Aceita pela PD</span>
         {temIsca && <span><i className="cg-amostra cg-amostra-guloso" /> Isca gulosa (aceita por G1/G2, recusada pela PD)</span>}
         <span><i className="cg-amostra cg-amostra-recusada" /> Recusada por todos</span>
+        <span className="cg-dica-interacao">Passe o mouse ou clique em um pedido para inspecionar p(j), OPT(j) e conflitos</span>
       </div>
+
+      {reservaAtiva && (
+        <div className="cg-inspetor" role="region" aria-live="polite" aria-label="Inspeção da recorrência">
+          <div className="cg-inspetor-topo">
+            <div>
+              <span className="cg-inspetor-etiqueta">Inspecionando j = {jAtivo}</span>
+              <strong>
+                {reservaAtiva.nome} ({formatarHora(reservaAtiva.inicio)}–{formatarHora(reservaAtiva.fim)} ·{' '}
+                {formatarReais(reservaAtiva.valor)})
+              </strong>
+            </div>
+            {fixadoJ !== null && (
+              <button type="button" className="botao-texto" onClick={() => setFixadoJ(null)}>
+                Desafixar
+              </button>
+            )}
+          </div>
+
+          <div className="cg-inspetor-grade">
+            <div className="cg-inspetor-card">
+              <span className="cg-inspetor-rotulo">Predecessor compatível p({jAtivo})</span>
+              <p>
+                {predJ > 0 && reservaPred ? (
+                  <>
+                    <strong>j = {predJ}</strong> · {reservaPred.nome} ({formatarHora(reservaPred.inicio)}–
+                    {formatarHora(reservaPred.fim)}) · <code>OPT[{predJ}] = {formatarReais(pd.vetor_opt[predJ])}</code>
+                  </>
+                ) : (
+                  <>
+                    <strong>0</strong> (nenhum pedido anterior termina até {formatarHora(reservaAtiva.inicio)}) ·{' '}
+                    <code>OPT[0] = {formatarReais(0)}</code>
+                  </>
+                )}
+              </p>
+            </div>
+
+            <div className="cg-inspetor-card">
+              <span className="cg-inspetor-rotulo">Decisão na recorrência OPT({jAtivo})</span>
+              {(() => {
+                const comPedido = reservaAtiva.valor + pd.vetor_opt[predJ]
+                const semPedido = pd.vetor_opt[jAtivo - 1]
+                const naSolucaoOtima = aceitas.pd.has(reservaAtiva.id)
+                return (
+                  <p>
+                    <code>vⱼ + OPT[p({jAtivo})] = {formatarReais(comPedido)}</code> vs.{' '}
+                    <code>OPT[{jAtivo - 1}] = {formatarReais(semPedido)}</code> →{' '}
+                    <strong className="cor-pd">OPT[{jAtivo}] = {formatarReais(pd.vetor_opt[jAtivo])}</strong>{' '}
+                    <span className="cg-inspetor-status">
+                      ({naSolucaoOtima ? 'incluída na solução ótima' : 'superada ou descartada no backtracking'})
+                    </span>
+                  </p>
+                )
+              })()}
+            </div>
+
+            <div className="cg-inspetor-card cg-inspetor-conflitos">
+              <span className="cg-inspetor-rotulo">
+                Conflitos de horário descartados se j = {jAtivo} entrar ({conflitosAtivos.length})
+              </span>
+              {conflitosAtivos.length > 0 ? (
+                <ul>
+                  {conflitosAtivos.map((c) => (
+                    <li key={c.id}>
+                      {c.nome} ({formatarHora(c.inicio)}–{formatarHora(c.fim)} · {formatarReais(c.valor)})
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>Sem sobreposição com os demais pedidos do dia.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="cronograma-rolagem">
         <table className="cronograma-tabela">
@@ -46,9 +143,9 @@ export default function CronogramaGPU({ pd, termino, valor, horizonte = 24 }) {
             </tr>
           </thead>
           <tbody>
-            <tr className="cg-base">
+            <tr className={`cg-base ${jAtivo && predJ === 0 ? 'cg-predecessora' : ''}`}>
               <td className="cg-j">0</td>
-              <td className="cg-nome" colSpan={6}>nenhum pedido</td>
+              <td className="cg-nome" colSpan={6}>nenhum pedido (caso base)</td>
               <td className="cg-num">{formatarReais(pd.vetor_opt[0])}</td>
             </tr>
             {ordenadas.map((r, k) => {
@@ -60,11 +157,43 @@ export default function CronogramaGPU({ pd, termino, valor, horizonte = 24 }) {
               const perdidas = [!naG1 && 'G1', !naG2 && 'G2'].filter(Boolean)
               const iscas = [naG1 && 'G1', naG2 && 'G2'].filter(Boolean)
 
+              const ehInspecionada = jAtivo === j
+              const ehPredecessora = jAtivo !== null && predJ === j
+              const ehConflito = jAtivo !== null && idsConflito.has(r.id)
+
+              const classesLinha = [
+                naPd ? 'cg-aceita' : iscaGulosa ? 'cg-isca' : '',
+                'cg-linha-interativa',
+                ehInspecionada ? 'cg-inspecionada' : '',
+                ehPredecessora ? 'cg-predecessora' : '',
+                ehConflito ? 'cg-conflito' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')
+
               return (
-                <tr key={r.id} className={naPd ? 'cg-aceita' : iscaGulosa ? 'cg-isca' : ''}>
+                <tr
+                  key={r.id}
+                  className={classesLinha}
+                  tabIndex={0}
+                  aria-pressed={fixadoJ === j}
+                  onMouseEnter={() => setHoverJ(j)}
+                  onMouseLeave={() => setHoverJ((atual) => (atual === j ? null : atual))}
+                  onFocus={() => setHoverJ(j)}
+                  onBlur={() => setHoverJ((atual) => (atual === j ? null : atual))}
+                  onClick={() => alternarFixacao(j)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      alternarFixacao(j)
+                    }
+                  }}
+                >
                   <td className="cg-j">{j}</td>
                   <td className="cg-nome">
                     {r.nome}
+                    {ehPredecessora && <span className="cg-badge-insp cg-badge-pred">p({jAtivo})</span>}
+                    {ehConflito && <span className="cg-badge-insp cg-badge-conf">conflito</span>}
                     <span className="cg-detalhe">
                       {r.equipe} · {formatarHora(r.inicio)}–{formatarHora(r.fim)} · {formatarReais(r.valor)}
                       {iscaGulosa && (
@@ -78,7 +207,9 @@ export default function CronogramaGPU({ pd, termino, valor, horizonte = 24 }) {
                   <td className="cg-dia">
                     <span className="cg-trilho">
                       <span
-                        className={`cg-bloco ${naPd ? 'cg-bloco-pd' : iscaGulosa ? 'cg-bloco-guloso' : ''}`}
+                        className={`cg-bloco ${naPd ? 'cg-bloco-pd' : iscaGulosa ? 'cg-bloco-guloso' : ''} ${
+                          ehInspecionada ? 'cg-bloco-inspecionado' : ''
+                        }`}
                         style={{ left: pos(r.inicio), width: pos(r.fim - r.inicio) }}
                         title={`${formatarHora(r.inicio)}–${formatarHora(r.fim)}`}
                       />

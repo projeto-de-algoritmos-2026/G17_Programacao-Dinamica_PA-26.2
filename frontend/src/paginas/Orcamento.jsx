@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { otimizarOrcamento } from '../api/cliente.js'
 import Aviso from '../componentes/Aviso.jsx'
@@ -8,9 +8,12 @@ import SeletorCenario from '../componentes/SeletorCenario.jsx'
 import SeletorModoDp, { ComparadorModoDp } from '../componentes/SeletorModoDp.jsx'
 import TabelaMochila from '../componentes/TabelaMochila.jsx'
 import usePresets from '../hooks/usePresets.js'
+import { copiarTexto } from '../utils/copiar.js'
 import { formatarPercentual, formatarReais, paraInteiro } from '../utils/formatar.js'
 
 // Problema da mochila 0/1: quais serviços contratar sem passar do orçamento mensal.
+
+let contadorWorkloadId = 1
 
 function copiarWorkload(w) {
   const { id, nome, instancia, custo, valor, categoria, vcpu, ram_gb } = w
@@ -18,27 +21,76 @@ function copiarWorkload(w) {
 }
 
 function novoWorkload() {
-  return { id: `w${Date.now()}`, nome: 'Novo serviço', instancia: 'Básico', custo: 0, valor: 0, categoria: 'Uso geral', vcpu: 0, ram_gb: 0 }
+  contadorWorkloadId += 1
+  return {
+    id: `w_${Date.now()}_${contadorWorkloadId}`,
+    nome: 'Novo serviço',
+    instancia: 'Básico',
+    custo: 165,
+    valor: 300,
+    categoria: 'Uso geral',
+    vcpu: 2,
+    ram_gb: 4,
+  }
+}
+
+function razao(w) {
+  return w.custo > 0 ? w.valor / w.custo : 0
+}
+
+function ordenarListaWorkloads(lista, criterio) {
+  const copia = [...lista]
+  if (criterio === 'razao_desc') {
+    return copia.sort((a, b) => razao(b) - razao(a) || b.valor - a.valor)
+  }
+  if (criterio === 'custo_asc') {
+    return copia.sort((a, b) => a.custo - b.custo || b.valor - a.valor)
+  }
+  if (criterio === 'custo_desc') {
+    return copia.sort((a, b) => b.custo - a.custo || b.valor - a.valor)
+  }
+  if (criterio === 'valor_desc') {
+    return copia.sort((a, b) => b.valor - a.valor || a.custo - b.custo)
+  }
+  return copia
 }
 
 export default function Orcamento() {
-  const { presets, erro: erroPresets, carregando: carregandoPresets } = usePresets()
+  const {
+    presets,
+    erro: erroPresets,
+    carregando: carregandoPresets,
+    atualizandoPrecos,
+    recarregar,
+  } = usePresets()
   const [cenarioId, setCenarioId] = useState('')
   const [orcamento, setOrcamento] = useState(1000)
   const [modoDp, setModoDp] = useState('iterativo')
   const [workloads, setWorkloads] = useState([])
+  const [ordenacao, setOrdenacao] = useState('original')
+  const [filtroTexto, setFiltroTexto] = useState('')
+  const [filtroCategoria, setFiltroCategoria] = useState('todas')
+  const [autoCalcular, setAutoCalcular] = useState(true)
   const [resultado, setResultado] = useState(null)
   const [erro, setErro] = useState('')
   const [carregando, setCarregando] = useState(false)
+  const prontoParaAuto = useRef(false)
 
   const cenarios = presets?.cenarios_orcamento ?? []
-  const catalogo = presets?.catalogo_aws?.instancias ?? []
+  const catalogoInfo = presets?.catalogo_aws ?? null
+  const catalogo = catalogoInfo?.instancias ?? []
   const cenario = cenarios.find((c) => c.id === cenarioId)
+
+  const categorias = Array.from(new Set(workloads.map((w) => w.categoria).filter(Boolean)))
 
   function aplicarCenario(id) {
     const escolhido = cenarios.find((c) => c.id === id)
     if (!escolhido) return
+    prontoParaAuto.current = false
     setCenarioId(id)
+    setOrdenacao('original')
+    setFiltroTexto('')
+    setFiltroCategoria('todas')
     setOrcamento(escolhido.orcamento)
     setWorkloads(escolhido.workloads.map(copiarWorkload))
     setResultado(null)
@@ -49,27 +101,58 @@ export default function Orcamento() {
     if (cenarios.length && !cenarioId) aplicarCenario(cenarios[0].id)
   }, [presets])
 
-  function editar(indice, campo, valor) {
+  function editarPorId(id, campo, valor) {
+    prontoParaAuto.current = true
     setWorkloads((lista) =>
-      lista.map((w, i) => {
-        if (i !== indice) return w
+      lista.map((w) => {
+        if (w.id !== id) return w
         const atualizado = { ...w, [campo]: valor }
         // Trocar a instância puxa o preço do catálogo, se ela existir lá.
         if (campo === 'instancia') {
           const doCatalogo = catalogo.find((inst) => inst.instancia === valor)
-          if (doCatalogo) atualizado.custo = doCatalogo.custo_mensal
+          if (doCatalogo) {
+            atualizado.custo = doCatalogo.custo_mensal
+            atualizado.categoria = doCatalogo.categoria ?? atualizado.categoria
+            atualizado.vcpu = doCatalogo.vcpu ?? atualizado.vcpu
+            atualizado.ram_gb = doCatalogo.ram_gb ?? atualizado.ram_gb
+          }
         }
         return atualizado
       }),
     )
   }
 
-  async function otimizar(modo = modoDp) {
+  function removerPorId(id) {
+    prontoParaAuto.current = true
+    setWorkloads((lista) => lista.filter((w) => w.id !== id))
+  }
+
+  function adicionarServico() {
+    prontoParaAuto.current = true
+    const basico = catalogo.find((i) => i.instancia === 'Básico')
+    const item = novoWorkload()
+    if (basico) item.custo = basico.custo_mensal
+    setWorkloads((lista) => [...lista, item])
+  }
+
+  function mudarOrdenacao(novoCriterio) {
+    setOrdenacao(novoCriterio)
+    if (novoCriterio === 'original' && cenario) {
+      const ordemBase = new Map(cenario.workloads.map((w, idx) => [w.id, idx]))
+      setWorkloads((lista) =>
+        [...lista].sort((a, b) => (ordemBase.get(a.id) ?? 999) - (ordemBase.get(b.id) ?? 999)),
+      )
+      return
+    }
+    setWorkloads((lista) => ordenarListaWorkloads(lista, novoCriterio))
+  }
+
+  async function otimizar(modo = modoDp, orc = orcamento, lista = workloads) {
     setCarregando(true)
     setErro('')
     try {
-      const dados = await otimizarOrcamento({ orcamento, workloads, modo_dp: modo })
-      setResultado({ ...dados, itensCalculados: workloads })
+      const dados = await otimizarOrcamento({ orcamento: orc, workloads: lista, modo_dp: modo })
+      setResultado({ ...dados, itensCalculados: lista })
     } catch (e) {
       setErro(e.message)
       setResultado(null)
@@ -78,10 +161,35 @@ export default function Orcamento() {
     }
   }
 
+  useEffect(() => {
+    if (!autoCalcular || !prontoParaAuto.current) return
+    if (!workloads.length || orcamento < 0 || orcamento > 10000) return
+    if (workloads.some((w) => w.custo < 0 || w.valor < 0)) return
+    const timer = setTimeout(() => {
+      otimizar(modoDp, orcamento, workloads)
+    }, 200)
+    return () => clearTimeout(timer)
+  }, [orcamento, workloads, modoDp, autoCalcular])
+
   function trocarModoDp(novoModo) {
     setModoDp(novoModo)
-    if (resultado && workloads.length) otimizar(novoModo)
+    if (resultado && workloads.length) otimizar(novoModo, orcamento, workloads)
   }
+
+  function alterarOrcamento(novoValor) {
+    prontoParaAuto.current = true
+    const ajustado = Math.max(0, Math.min(10000, novoValor))
+    setOrcamento(ajustado)
+  }
+
+  const termo = filtroTexto.trim().toLowerCase()
+  const workloadsVisiveis = workloads.filter((w) => {
+    if (filtroCategoria !== 'todas' && w.categoria !== filtroCategoria) return false
+    if (!termo) return true
+    return w.nome.toLowerCase().includes(termo) || w.instancia.toLowerCase().includes(termo)
+  })
+
+  const origemApi = catalogoInfo?.origem === 'api'
 
   return (
     <div className="pagina">
@@ -91,19 +199,107 @@ export default function Orcamento() {
       </header>
 
       <Aviso tipo="info">{carregandoPresets ? 'Carregando cenários e catálogo do servidor…' : ''}</Aviso>
-      <Aviso>{erroPresets}</Aviso>
+      {erroPresets && (
+        <div className="aviso aviso-erro aviso-com-acao" role="alert">
+          <span>{erroPresets}</span>
+          <button type="button" className="botao botao-secundario" onClick={() => recarregar()}>
+            Tentar novamente
+          </button>
+        </div>
+      )}
 
       <section className="bloco">
-        <h2>Dados</h2>
+        <div className="bloco-topo-linha">
+          <h2>Dados</h2>
+          {catalogoInfo && (
+            <div className="origem-precos" title={catalogoInfo.fonte}>
+              <span className={`origem-selo ${origemApi ? 'origem-api' : 'origem-local'}`}>
+                {catalogoInfo.origem_label ?? 'Preços: Catálogo local'}
+              </span>
+              <button
+                type="button"
+                className="botao-texto"
+                onClick={() => recarregar({ atualizarPrecos: true })}
+                disabled={atualizandoPrecos || carregandoPresets}
+              >
+                {atualizandoPrecos ? 'Atualizando…' : 'Atualizar preços'}
+              </button>
+            </div>
+          )}
+        </div>
+
         <div className="grade-campos">
           {cenarios.length > 0 && <SeletorCenario cenarios={cenarios} valor={cenarioId} aoMudar={aplicarCenario} />}
           <label className="campo">
-            <span className="campo-rotulo">Orçamento (R$/mês)</span>
-            <input type="number" min="0" max="10000" step="50" value={orcamento} onChange={(e) => setOrcamento(paraInteiro(e.target.value))} />
+            <span className="campo-rotulo">Orçamento W (R$/mês): {formatarReais(orcamento)}</span>
+            <div className="campo-orcamento-grupo">
+              <input
+                type="range"
+                min="0"
+                max="10000"
+                step="50"
+                value={orcamento}
+                aria-label="Controle deslizante do orçamento"
+                onChange={(e) => alterarOrcamento(paraInteiro(e.target.value))}
+              />
+              <input
+                type="number"
+                min="0"
+                max="10000"
+                step="50"
+                className="numero campo-orcamento-num"
+                value={orcamento}
+                onChange={(e) => alterarOrcamento(paraInteiro(e.target.value))}
+              />
+            </div>
           </label>
           <SeletorModoDp valor={modoDp} aoMudar={trocarModoDp} consistencia={resultado?.consistencia_pd} />
         </div>
         {cenario && <p className="descricao-cenario">{cenario.descricao}</p>}
+
+        <div className="barra-filtros">
+          <label className="campo-inline">
+            <span>Ordenar serviços</span>
+            <select value={ordenacao} onChange={(e) => mudarOrdenacao(e.target.value)}>
+              <option value="original">Ordem do cenário</option>
+              <option value="razao_desc">Razão valor/custo ↓ (ordem gulosa)</option>
+              <option value="custo_asc">Custo (crescente ↑)</option>
+              <option value="custo_desc">Custo (decrescente ↓)</option>
+              <option value="valor_desc">Retorno (decrescente ↓)</option>
+            </select>
+          </label>
+
+          {categorias.length > 1 && (
+            <label className="campo-inline">
+              <span>Categoria</span>
+              <select value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)}>
+                <option value="todas">Todas</option>
+                {categorias.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <label className="campo-inline campo-busca">
+            <span>Filtrar</span>
+            <input
+              type="search"
+              placeholder="Buscar serviço ou plano…"
+              value={filtroTexto}
+              onChange={(e) => setFiltroTexto(e.target.value)}
+            />
+          </label>
+
+          <label className="campo-check">
+            <input
+              type="checkbox"
+              checked={autoCalcular}
+              onChange={(e) => setAutoCalcular(e.target.checked)}
+            />
+            <span>Recálculo automático</span>
+          </label>
+        </div>
 
         <div className="tabela-rolagem">
           <table>
@@ -118,16 +314,25 @@ export default function Orcamento() {
               </tr>
             </thead>
             <tbody>
-              {workloads.map((w, i) => (
+              {workloadsVisiveis.map((w) => (
                 <tr key={w.id}>
-                  <td><input value={w.nome} onChange={(e) => editar(i, 'nome', e.target.value)} /></td>
-                  <td><input list="instancias" value={w.instancia} onChange={(e) => editar(i, 'instancia', e.target.value)} /></td>
-                  <td><input type="number" min="0" className="numero" value={w.custo} onChange={(e) => editar(i, 'custo', paraInteiro(e.target.value))} /></td>
-                  <td><input type="number" min="0" className="numero" value={w.valor} onChange={(e) => editar(i, 'valor', paraInteiro(e.target.value))} /></td>
+                  <td><input value={w.nome} onChange={(e) => editarPorId(w.id, 'nome', e.target.value)} /></td>
+                  <td><input list="instancias" value={w.instancia} onChange={(e) => editarPorId(w.id, 'instancia', e.target.value)} /></td>
+                  <td><input type="number" min="0" className="numero" value={w.custo} onChange={(e) => editarPorId(w.id, 'custo', paraInteiro(e.target.value))} /></td>
+                  <td><input type="number" min="0" className="numero" value={w.valor} onChange={(e) => editarPorId(w.id, 'valor', paraInteiro(e.target.value))} /></td>
                   <td className="numero">{w.custo > 0 ? (w.valor / w.custo).toFixed(2).replace('.', ',') : '—'}</td>
-                  <td><button className="botao-icone" title="Remover" aria-label="Remover" onClick={() => setWorkloads((l) => l.filter((_, j) => j !== i))}>×</button></td>
+                  <td><button className="botao-icone" title="Remover" aria-label="Remover" onClick={() => removerPorId(w.id)}>×</button></td>
                 </tr>
               ))}
+              {workloadsVisiveis.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="tabela-vazia">
+                    {workloads.length === 0
+                      ? 'Nenhum serviço cadastrado. Clique em "Adicionar serviço" para montar seu cenário.'
+                      : 'Nenhum serviço corresponde ao filtro.'}
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
           <datalist id="instancias">
@@ -138,8 +343,28 @@ export default function Orcamento() {
         </div>
 
         <div className="acoes">
-          <button className="botao botao-secundario" onClick={() => setWorkloads((l) => [...l, novoWorkload()])} disabled={carregandoPresets}>Adicionar serviço</button>
-          <button className="botao" onClick={() => otimizar()} disabled={carregando || carregandoPresets || !workloads.length}>
+          <button type="button" className="botao botao-secundario" onClick={adicionarServico} disabled={carregandoPresets}>
+            Adicionar serviço
+          </button>
+          <button
+            type="button"
+            className="botao botao-secundario"
+            onClick={() => {
+              prontoParaAuto.current = false
+              setWorkloads([])
+              setResultado(null)
+              setErro('')
+            }}
+            disabled={!workloads.length}
+          >
+            Limpar lista
+          </button>
+          {cenario && (
+            <button type="button" className="botao botao-secundario" onClick={() => aplicarCenario(cenario.id)}>
+              Restaurar cenário
+            </button>
+          )}
+          <button type="button" className="botao" onClick={() => otimizar()} disabled={carregando || carregandoPresets || !workloads.length}>
             {carregando ? 'Calculando…' : 'Calcular'}
           </button>
         </div>
@@ -162,7 +387,26 @@ function resumirNomes(lista) {
   return lista.map((item) => item.nome).join(', ')
 }
 
+function montarResumoOrcamento({ pd, guloso, comparativo, cenario }) {
+  const selecionados = pd.itens_selecionados
+    .map((w) => `- ${w.nome} (${w.instancia}): custo ${formatarReais(w.custo)} · retorno +${formatarReais(w.valor)}`)
+    .join('\n')
+  const economiaOuGanho = comparativo.pd_venceu
+    ? `Ganho da PD sobre o guloso: +${formatarReais(comparativo.ganho_valor_absoluto)}/mês (${formatarPercentual(comparativo.ganho_percentual)})`
+    : 'Empate entre PD e heurística gulosa neste cenário.'
+
+  return [
+    `CloudPilot · Resumo de Alocação de Orçamento${cenario ? ` (${cenario.titulo})` : ''}`,
+    `Orçamento W: ${formatarReais(pd.orcamento)}/mês | Custo alocado pela PD: ${formatarReais(pd.custo_total)}/mês`,
+    `Retorno ótimo (PD): ${formatarReais(pd.valor_total)}/mês | Guloso: ${formatarReais(guloso.valor_total)}/mês`,
+    economiaOuGanho,
+    'Serviços alocados pela PD:',
+    selecionados || '- Nenhum',
+  ].join('\n')
+}
+
 function Resultados({ resultado, cenario, aoSelecionarModo, carregando }) {
+  const [copiado, setCopiado] = useState(false)
   const { itensCalculados: itens, pd, guloso, comparativo, consistencia_pd: consistencia } = resultado
   const modoCalculado = consistencia?.abordagem_principal ?? (pd.algoritmo.includes('memoizado') ? 'memoizado' : 'iterativo')
   const idsPd = new Set(pd.itens_selecionados.map((w) => w.id))
@@ -190,9 +434,22 @@ function Resultados({ resultado, cenario, aoSelecionarModo, carregando }) {
       }
     : null
 
+  async function copiarResumo() {
+    const ok = await copiarTexto(montarResumoOrcamento({ pd, guloso, comparativo, cenario }))
+    if (ok) {
+      setCopiado(true)
+      setTimeout(() => setCopiado(false), 2200)
+    }
+  }
+
   return (
     <section className="bloco resultado">
-      <h2>Resultado</h2>
+      <div className="resultado-cabecalho">
+        <h2>Resultado</h2>
+        <button type="button" className="botao botao-secundario" onClick={copiarResumo}>
+          {copiado ? 'Resumo copiado!' : 'Copiar resumo da alocação'}
+        </button>
+      </div>
       <p className="resultado-frase">
         {comparativo.pd_venceu
           ? `A programação dinâmica rende ${formatarReais(comparativo.ganho_valor_absoluto)} a mais por mês que o guloso, ${formatarPercentual(comparativo.ganho_percentual)} de ganho.`
@@ -272,7 +529,7 @@ function Resultados({ resultado, cenario, aoSelecionarModo, carregando }) {
               })}
             </ul>
             <p className="escolha-uso">
-              <span className="escolha-medidor"><span style={{ width: `${dados.orcamento ? (dados.custo_total / dados.orcamento) * 100 : 0}%` }} /></span>
+              <span className="escolha-medidor"><span style={{ width: `${Math.min(100, dados.orcamento ? (dados.custo_total / dados.orcamento) * 100 : 0)}%` }} /></span>
               {formatarReais(dados.custo_total)} de {formatarReais(dados.orcamento)}
             </p>
             <ListaPassos passos={dados.passos_reconstrucao} />

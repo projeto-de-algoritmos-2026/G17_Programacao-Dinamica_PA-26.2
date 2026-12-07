@@ -1,5 +1,114 @@
 /* Entrada e resultado das ferramentas. */
 
+.bloco-topo-linha {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.bloco-topo-linha h2 { margin-bottom: 0; }
+
+.origem-precos {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+}
+
+.origem-selo {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-weight: 600;
+  border: 1px solid var(--linha-forte);
+}
+
+.origem-api {
+  color: var(--pd-texto);
+  background: color-mix(in srgb, var(--pd) 10%, #fff);
+  border-color: color-mix(in srgb, var(--pd) 28%, #fff);
+}
+
+.origem-local {
+  color: var(--tinta-suave);
+  background: var(--trilho);
+}
+
+.campo-orcamento-grupo {
+  display: grid;
+  grid-template-columns: 1fr 6.5rem;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.campo-orcamento-grupo input[type='range'] {
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  accent-color: var(--pd);
+  cursor: pointer;
+}
+
+.campo-orcamento-num { min-width: 0; }
+
+.barra-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.9rem;
+  background: color-mix(in srgb, var(--trilho) 55%, #fff);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+}
+
+.campo-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--tinta-suave);
+  font-weight: 600;
+  min-width: 170px;
+}
+
+.campo-inline select,
+.campo-inline input {
+  padding: 0.4rem 0.55rem;
+  font-size: 0.875rem;
+}
+
+.campo-busca { flex: 1 1 200px; }
+
+.campo-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--tinta);
+  cursor: pointer;
+  padding: 0.4rem 0;
+}
+
+.campo-check input[type='checkbox'] {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--pd);
+  cursor: pointer;
+}
+
+.linha-invalida td { background: #fdf0ef; }
+.tabela-vazia { text-align: center; color: var(--tinta-suave); padding: 1.25rem 0.5rem; font-size: 0.9rem; }
+
 .grade-campos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
@@ -7,13 +116,24 @@
   margin-bottom: 1rem;
 }
 
-.descricao-cenario { color: var(--tinta-suave); max-width: 72ch; margin: 0 0 1.5rem; }
+.descricao-cenario { color: var(--tinta-suave); max-width: 72ch; margin: 0 0 1.25rem; }
 
-table input { min-width: 90px; }
+table input { min-width: 82px; }
 
 .acoes { display: flex; justify-content: flex-end; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem; }
 
 /* ---------- Resultado ---------- */
+
+.resultado-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 1.1rem;
+}
+
+.resultado-cabecalho h2 { margin-bottom: 0; }
 
 .resultado-frase { font-size: 1.15rem; max-width: 64ch; margin: 0 0 1.5rem; }
 
@@ -91,7 +211,61 @@ table input { min-width: 90px; }
 /* ---------- Tabela dp[i][w] ---------- */
 
 .tabela-dp, .cronograma { margin: 0; }
-.tabela-dp-rolagem, .cronograma-rolagem { overflow-x: auto; padding-bottom: 0.25rem; }
+.tabela-dp-rolagem, .cronograma-rolagem { overflow-x: auto; padding-bottom: 0.25rem; max-width: 100%; }
+
+.tdp-controles {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin: 0 0 0.75rem;
+}
+
+.tdp-paginacao-barra {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.tdp-modo-grupo,
+.tdp-paginas {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.tdp-pagina-info {
+  font-size: 0.8rem;
+  font-family: var(--mono);
+  color: var(--tinta-suave);
+  padding: 0 0.25rem;
+}
+
+.botao-mini {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--tinta);
+  background: #fff;
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio);
+  padding: 0.25rem 0.6rem;
+  cursor: pointer;
+}
+
+.botao-mini:hover:not(:disabled) { border-color: var(--tinta); }
+.botao-mini:disabled { opacity: 0.45; cursor: default; }
+.botao-mini.ativo {
+  background: var(--pd);
+  border-color: var(--pd);
+  color: #fff;
+}
+
+.tdp-atenuada { opacity: 0.22; transition: opacity 0.15s; }
+.tdp-rotulo-atenuado { opacity: 0.45; transition: opacity 0.15s; }
 
 .tabela-dp-grade { display: grid; gap: 2px; min-width: max-content; font-family: var(--mono); font-size: 0.78rem; }
 
@@ -161,12 +335,106 @@ table input { min-width: 90px; }
 
 /* ---------- Cronograma das GPUs ---------- */
 
-.cronograma-tabela { min-width: 900px; }
+.cronograma-tabela { width: 100%; min-width: 780px; }
 .cronograma-tabela th { vertical-align: bottom; }
 .cronograma-tabela td { border-bottom: 1px solid var(--linha); padding: 0.45rem 0.35rem; vertical-align: middle; }
 
+.cg-dica-interacao { margin-left: auto; font-style: italic; }
+
+.cg-inspetor {
+  border: 1px solid color-mix(in srgb, var(--pd) 30%, #fff);
+  background: color-mix(in srgb, var(--pd) 5%, #fff);
+  border-radius: var(--raio);
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.cg-inspetor-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.65rem;
+}
+
+.cg-inspetor-topo > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.cg-inspetor-etiqueta {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--pd);
+  border-radius: 999px;
+  padding: 0.12rem 0.55rem;
+}
+
+.cg-inspetor-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.75rem;
+}
+
+.cg-inspetor-card {
+  background: #fff;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  padding: 0.6rem 0.75rem;
+  font-size: 0.84rem;
+}
+
+.cg-inspetor-card p { margin: 0.25rem 0 0; }
+.cg-inspetor-card code { font-family: var(--mono); font-size: 0.78rem; background: var(--trilho); padding: 0.05rem 0.3rem; border-radius: 3px; }
+
+.cg-inspetor-rotulo {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--tinta-suave);
+}
+
+.cg-inspetor-status { color: var(--tinta-suave); }
+
+.cg-inspetor-conflitos ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.8rem;
+}
+
+.cg-linha-interativa { cursor: pointer; transition: background-color 0.12s; }
+.cg-linha-interativa:hover td { background: color-mix(in srgb, var(--trilho) 55%, #fff); }
+.cg-linha-interativa:focus-visible { outline: 2px solid var(--pd); outline-offset: -2px; }
+
+.cg-inspecionada td { background: color-mix(in srgb, var(--pd) 10%, #fff) !important; }
+.cg-predecessora td { background: color-mix(in srgb, #12b76a 12%, #fff) !important; }
+.cg-conflito td { background: color-mix(in srgb, var(--erro) 7%, #fff) !important; }
+
+.cg-bloco-inspecionado { box-shadow: 0 0 0 2px var(--tinta); }
+
+.cg-badge-insp {
+  display: inline-block;
+  margin-left: 0.45rem;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  vertical-align: middle;
+}
+
+.cg-badge-pred { color: #065f46; background: #d1fae5; }
+.cg-badge-conf { color: var(--erro); background: #fee4e2; }
+
 .cg-j { width: 2rem; font-family: var(--mono); color: var(--tinta-suave); text-align: right; }
-.cg-nome { width: 17rem; }
+.cg-nome { width: 16rem; }
 .cg-detalhe { display: block; font-size: 0.78rem; color: var(--tinta-suave); }
 .cg-aceita .cg-nome { font-weight: 700; }
 .cg-aceita .cg-detalhe { font-weight: 400; }
@@ -396,9 +664,16 @@ th.cg-marca { font-size: 0.75rem; }
 .comparador-metricas dd { margin: 0; font-family: var(--mono); font-weight: 600; text-align: right; }
 .comparador-metricas dd small { color: var(--tinta-suave); font-weight: 400; }
 
+@media (max-width: 900px) {
+  .campo-orcamento-grupo { grid-template-columns: 1fr 5.5rem; }
+  .cg-dica-interacao { margin-left: 0; width: 100%; }
+}
+
 @media (max-width: 640px) {
   .placar-linha { grid-template-columns: 1fr auto; }
   .placar-trilho { grid-column: 1 / -1; grid-row: 2; }
+  .barra-filtros { padding: 0.65rem; }
+  .campo-inline { min-width: 100%; }
 }
 
 /* nomes dos serviços ficam parados quando a tabela rola para o lado */

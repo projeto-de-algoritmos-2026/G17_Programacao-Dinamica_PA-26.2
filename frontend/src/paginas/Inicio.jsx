@@ -10,15 +10,28 @@ export default function Inicio() {
     <div className="pagina inicio">
       <section className="inicio-topo">
         <div className="inicio-texto">
+          <p className="inicio-etiqueta">FinOps &amp; MLOps · Programação Dinâmica</p>
           <h1>
             O guloso decide rápido.
             <br />A programação dinâmica decide certo.
           </h1>
           <p className="inicio-lide">
-            O CloudPilot resolve dois problemas comuns de quem usa computação: o que dá para colocar no ar com
-            o orçamento do mês e quem usa a GPU do laboratório em cada horário. Ele roda os dois métodos, mostra o
-            resultado de cada um em reais e a tabela que a programação dinâmica montou para chegar lá.
+            O CloudPilot otimiza decisões reais de <strong>FinOps</strong> e <strong>MLOps</strong>: quanto
+            investir em servidores na nuvem dentro do orçamento mensal (<strong>Knapsack 0/1</strong>) e quais
+            reservas aprovar em um cluster de GPU sem conflitos de horário (<strong>Weighted Interval Scheduling</strong>).
           </p>
+          <p className="inicio-subtexto">
+            Compare a solução ótima iterativa e memoizada contra heurísticas gulosas, visualize o custo de cada
+            armadilha em reais e inspecione o backtracking passo a passo.
+          </p>
+          <div className="inicio-acoes">
+            <Link to="/orcamento" className="botao">
+              Simular Orçamento Cloud
+            </Link>
+            <Link to="/reservas-gpu" className="botao botao-secundario">
+              Simular Reservas de GPU
+            </Link>
+          </div>
         </div>
         <MochilaAnimada />
       </section>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { agendarGpus } from '../api/cliente.js'
 import Aviso from '../componentes/Aviso.jsx'
@@ -8,9 +8,12 @@ import Placar from '../componentes/Placar.jsx'
 import SeletorCenario from '../componentes/SeletorCenario.jsx'
 import SeletorModoDp, { ComparadorModoDp } from '../componentes/SeletorModoDp.jsx'
 import usePresets from '../hooks/usePresets.js'
+import { copiarTexto } from '../utils/copiar.js'
 import { formatarHora, formatarPercentual, formatarReais, paraInteiro } from '../utils/formatar.js'
 
 // Interval scheduling ponderado: quais pedidos de GPU aceitar sem sobrepor horários.
+
+let contadorId = 1
 
 function copiarReserva(r) {
   const { id, nome, equipe, inicio, fim, valor, gpu_tipo } = r
@@ -18,17 +21,54 @@ function copiarReserva(r) {
 }
 
 function novaReserva() {
-  return { id: `r${Date.now()}`, nome: 'Novo pedido', equipe: 'Grupo', inicio: 0, fim: 1, valor: 0, gpu_tipo: 'GPU do laboratório' }
+  contadorId += 1
+  return {
+    id: `r_${Date.now()}_${contadorId}`,
+    nome: 'Novo pedido',
+    equipe: 'Grupo',
+    inicio: 0,
+    fim: 2,
+    valor: 100,
+    gpu_tipo: 'GPU do laboratório',
+  }
+}
+
+function ordenarListaReservas(lista, criterio) {
+  const copia = [...lista]
+  if (criterio === 'inicio') {
+    return copia.sort((a, b) => a.inicio - b.inicio || a.fim - b.fim)
+  }
+  if (criterio === 'fim') {
+    return copia.sort((a, b) => a.fim - b.fim || a.inicio - b.inicio)
+  }
+  if (criterio === 'valor') {
+    return copia.sort((a, b) => b.valor - a.valor || a.fim - b.fim)
+  }
+  if (criterio === 'duracao') {
+    return copia.sort((a, b) => a.fim - a.inicio - (b.fim - b.inicio) || b.valor - a.valor)
+  }
+  return copia
+}
+
+function reservasValidas(lista) {
+  return (
+    lista.length > 0 &&
+    lista.every((r) => r.inicio >= 0 && r.inicio < 24 && r.fim > r.inicio && r.fim <= 24 && r.valor >= 0)
+  )
 }
 
 export default function ReservasGPU() {
-  const { presets, erro: erroPresets, carregando: carregandoPresets } = usePresets()
+  const { presets, erro: erroPresets, carregando: carregandoPresets, recarregar } = usePresets()
   const [cenarioId, setCenarioId] = useState('')
   const [modoDp, setModoDp] = useState('iterativo')
   const [reservas, setReservas] = useState([])
+  const [ordenacao, setOrdenacao] = useState('original')
+  const [filtroTexto, setFiltroTexto] = useState('')
+  const [autoCalcular, setAutoCalcular] = useState(true)
   const [resultado, setResultado] = useState(null)
   const [erro, setErro] = useState('')
   const [carregando, setCarregando] = useState(false)
+  const prontoParaAuto = useRef(false)
 
   const cenarios = presets?.cenarios_gpu ?? []
   const cenario = cenarios.find((c) => c.id === cenarioId)
@@ -36,7 +76,10 @@ export default function ReservasGPU() {
   function aplicarCenario(id) {
     const escolhido = cenarios.find((c) => c.id === id)
     if (!escolhido) return
+    prontoParaAuto.current = false
     setCenarioId(id)
+    setOrdenacao('original')
+    setFiltroTexto('')
     setReservas(escolhido.reservas.map(copiarReserva))
     setResultado(null)
     setErro('')
@@ -46,15 +89,38 @@ export default function ReservasGPU() {
     if (cenarios.length && !cenarioId) aplicarCenario(cenarios[0].id)
   }, [presets])
 
-  function editar(indice, campo, valor) {
-    setReservas((lista) => lista.map((r, i) => (i === indice ? { ...r, [campo]: valor } : r)))
+  function editarPorId(id, campo, valor) {
+    prontoParaAuto.current = true
+    setReservas((lista) => lista.map((r) => (r.id === id ? { ...r, [campo]: valor } : r)))
   }
 
-  async function agendar(modo = modoDp) {
+  function removerPorId(id) {
+    prontoParaAuto.current = true
+    setReservas((lista) => lista.filter((r) => r.id !== id))
+  }
+
+  function adicionarPedido() {
+    prontoParaAuto.current = true
+    setReservas((lista) => [...lista, novaReserva()])
+  }
+
+  function mudarOrdenacao(novoCriterio) {
+    setOrdenacao(novoCriterio)
+    if (novoCriterio === 'original' && cenario) {
+      const ordemBase = new Map(cenario.reservas.map((r, idx) => [r.id, idx]))
+      setReservas((lista) =>
+        [...lista].sort((a, b) => (ordemBase.get(a.id) ?? 999) - (ordemBase.get(b.id) ?? 999)),
+      )
+      return
+    }
+    setReservas((lista) => ordenarListaReservas(lista, novoCriterio))
+  }
+
+  async function agendar(modo = modoDp, lista = reservas) {
     setCarregando(true)
     setErro('')
     try {
-      const dados = await agendarGpus({ reservas, modo_dp: modo })
+      const dados = await agendarGpus({ reservas: lista, modo_dp: modo })
       setResultado(dados)
     } catch (e) {
       setErro(e.message)
@@ -64,10 +130,28 @@ export default function ReservasGPU() {
     }
   }
 
+  useEffect(() => {
+    if (!autoCalcular || !prontoParaAuto.current) return
+    if (!reservasValidas(reservas)) return
+    const timer = setTimeout(() => {
+      agendar(modoDp, reservas)
+    }, 220)
+    return () => clearTimeout(timer)
+  }, [reservas, modoDp, autoCalcular])
+
   function trocarModoDp(novoModo) {
     setModoDp(novoModo)
-    if (resultado && reservas.length) agendar(novoModo)
+    if (resultado && reservas.length) agendar(novoModo, reservas)
   }
+
+  const termo = filtroTexto.trim().toLowerCase()
+  const reservasVisiveis = termo
+    ? reservas.filter(
+        (r) => r.nome.toLowerCase().includes(termo) || r.equipe.toLowerCase().includes(termo),
+      )
+    : reservas
+
+  const temIntervaloInvalido = reservas.some((r) => r.inicio < 0 || r.inicio >= 24 || r.fim <= r.inicio || r.fim > 24)
 
   return (
     <div className="pagina">
@@ -77,7 +161,14 @@ export default function ReservasGPU() {
       </header>
 
       <Aviso tipo="info">{carregandoPresets ? 'Carregando cenários do servidor…' : ''}</Aviso>
-      <Aviso>{erroPresets}</Aviso>
+      {erroPresets && (
+        <div className="aviso aviso-erro aviso-com-acao" role="alert">
+          <span>{erroPresets}</span>
+          <button type="button" className="botao botao-secundario" onClick={() => recarregar()}>
+            Tentar novamente
+          </button>
+        </div>
+      )}
 
       <section className="bloco">
         <h2>Dados</h2>
@@ -87,6 +178,36 @@ export default function ReservasGPU() {
         </div>
         {cenario && <p className="descricao-cenario">{cenario.descricao}</p>}
 
+        <div className="barra-filtros">
+          <label className="campo-inline">
+            <span>Ordenar pedidos</span>
+            <select value={ordenacao} onChange={(e) => mudarOrdenacao(e.target.value)}>
+              <option value="original">Ordem do cenário</option>
+              <option value="inicio">Início (crescente)</option>
+              <option value="fim">Término (ordem de G1)</option>
+              <option value="valor">Valor/prioridade (ordem de G2)</option>
+              <option value="duracao">Duração (crescente)</option>
+            </select>
+          </label>
+          <label className="campo-inline campo-busca">
+            <span>Filtrar</span>
+            <input
+              type="search"
+              placeholder="Buscar pedido ou grupo…"
+              value={filtroTexto}
+              onChange={(e) => setFiltroTexto(e.target.value)}
+            />
+          </label>
+          <label className="campo-check">
+            <input
+              type="checkbox"
+              checked={autoCalcular}
+              onChange={(e) => setAutoCalcular(e.target.checked)}
+            />
+            <span>Recálculo automático</span>
+          </label>
+        </div>
+
         <div className="tabela-rolagem">
           <table>
             <thead>
@@ -95,28 +216,66 @@ export default function ReservasGPU() {
                 <th>Quem pediu</th>
                 <th className="numero">Início (h)</th>
                 <th className="numero">Fim (h)</th>
+                <th className="numero">Duração</th>
                 <th className="numero">Valor (R$)</th>
                 <th />
               </tr>
             </thead>
             <tbody>
-              {reservas.map((r, i) => (
-                <tr key={r.id}>
-                  <td><input value={r.nome} onChange={(e) => editar(i, 'nome', e.target.value)} /></td>
-                  <td><input value={r.equipe} onChange={(e) => editar(i, 'equipe', e.target.value)} /></td>
-                  <td><input type="number" min="0" max="23" className="numero" value={r.inicio} onChange={(e) => editar(i, 'inicio', paraInteiro(e.target.value))} /></td>
-                  <td><input type="number" min="1" max="24" className="numero" value={r.fim} onChange={(e) => editar(i, 'fim', paraInteiro(e.target.value))} /></td>
-                  <td><input type="number" min="0" className="numero" value={r.valor} onChange={(e) => editar(i, 'valor', paraInteiro(e.target.value))} /></td>
-                  <td><button className="botao-icone" title="Remover" aria-label="Remover" onClick={() => setReservas((l) => l.filter((_, j) => j !== i))}>×</button></td>
+              {reservasVisiveis.map((r) => {
+                const invalido = r.fim <= r.inicio || r.inicio < 0 || r.fim > 24
+                return (
+                  <tr key={r.id} className={invalido ? 'linha-invalida' : ''}>
+                    <td><input value={r.nome} onChange={(e) => editarPorId(r.id, 'nome', e.target.value)} /></td>
+                    <td><input value={r.equipe} onChange={(e) => editarPorId(r.id, 'equipe', e.target.value)} /></td>
+                    <td><input type="number" min="0" max="23" className="numero" value={r.inicio} onChange={(e) => editarPorId(r.id, 'inicio', paraInteiro(e.target.value))} /></td>
+                    <td><input type="number" min="1" max="24" className="numero" value={r.fim} onChange={(e) => editarPorId(r.id, 'fim', paraInteiro(e.target.value))} /></td>
+                    <td className="numero">{r.fim > r.inicio ? `${r.fim - r.inicio}h` : 'inválido'}</td>
+                    <td><input type="number" min="0" className="numero" value={r.valor} onChange={(e) => editarPorId(r.id, 'valor', paraInteiro(e.target.value))} /></td>
+                    <td><button className="botao-icone" title="Remover" aria-label="Remover" onClick={() => removerPorId(r.id)}>×</button></td>
+                  </tr>
+                )
+              })}
+              {reservasVisiveis.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="tabela-vazia">
+                    {reservas.length === 0
+                      ? 'Nenhum pedido cadastrado. Clique em "Adicionar pedido" para montar seu cenário.'
+                      : 'Nenhum pedido corresponde ao filtro.'}
+                  </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>
 
+        {temIntervaloInvalido && (
+          <Aviso>Há pedido com horário inválido (garanta 0 ≤ início &lt; fim ≤ 24).</Aviso>
+        )}
+
         <div className="acoes">
-          <button className="botao botao-secundario" onClick={() => setReservas((l) => [...l, novaReserva()])} disabled={carregandoPresets}>Adicionar pedido</button>
-          <button className="botao" onClick={() => agendar()} disabled={carregando || carregandoPresets || !reservas.length}>
+          <button type="button" className="botao botao-secundario" onClick={adicionarPedido} disabled={carregandoPresets}>
+            Adicionar pedido
+          </button>
+          <button
+            type="button"
+            className="botao botao-secundario"
+            onClick={() => {
+              prontoParaAuto.current = false
+              setReservas([])
+              setResultado(null)
+              setErro('')
+            }}
+            disabled={!reservas.length}
+          >
+            Limpar lista
+          </button>
+          {cenario && (
+            <button type="button" className="botao botao-secundario" onClick={() => aplicarCenario(cenario.id)}>
+              Restaurar cenário
+            </button>
+          )}
+          <button type="button" className="botao" onClick={() => agendar()} disabled={carregando || carregandoPresets || !reservas.length}>
             {carregando ? 'Calculando…' : 'Calcular'}
           </button>
         </div>
@@ -139,7 +298,22 @@ function horasOcupadas(reservas) {
   return reservas.reduce((total, r) => total + (r.fim - r.inicio), 0)
 }
 
+function montarResumoGpu({ pd, termino, valor, cenario, perdaG1, perdaG2 }) {
+  const aceitas = pd.reservas_aceitas
+    .map((r) => `- ${r.nome} (${r.equipe}): ${formatarHora(r.inicio)}–${formatarHora(r.fim)} · ${formatarReais(r.valor)}`)
+    .join('\n')
+  return [
+    `CloudPilot · Resumo de Reservas de GPU${cenario ? ` (${cenario.titulo})` : ''}`,
+    `Retorno ótimo (PD): ${formatarReais(pd.valor_total)} (${pd.reservas_aceitas.length} aceitas, ${horasOcupadas(pd.reservas_aceitas)}h ocupadas)`,
+    `G1 (termina primeiro): ${formatarReais(termino.valor_total)}${perdaG1 > 0 ? ` (perda de ${formatarReais(perdaG1)})` : ''}`,
+    `G2 (maior valor): ${formatarReais(valor.valor_total)}${perdaG2 > 0 ? ` (perda de ${formatarReais(perdaG2)})` : ''}`,
+    'Pedidos aceitos pela PD:',
+    aceitas || '- Nenhum',
+  ].join('\n')
+}
+
 function Resultados({ resultado, cenario, aoSelecionarModo, carregando }) {
+  const [copiado, setCopiado] = useState(false)
   const { pd, guloso_termino: termino, guloso_valor: valor, comparativo, consistencia_pd: consistencia } = resultado
   const modoCalculado = consistencia?.abordagem_principal ?? (pd.algoritmo.includes('memoizado') ? 'memoizado' : 'iterativo')
   const melhorGuloso = Math.max(termino.valor_total, valor.valor_total)
@@ -177,9 +351,22 @@ function Resultados({ resultado, cenario, aoSelecionarModo, carregando }) {
       }
     : null
 
+  async function copiarResumo() {
+    const ok = await copiarTexto(montarResumoGpu({ pd, termino, valor, cenario, perdaG1, perdaG2 }))
+    if (ok) {
+      setCopiado(true)
+      setTimeout(() => setCopiado(false), 2200)
+    }
+  }
+
   return (
     <section className="bloco resultado">
-      <h2>Resultado</h2>
+      <div className="resultado-cabecalho">
+        <h2>Resultado</h2>
+        <button type="button" className="botao botao-secundario" onClick={copiarResumo}>
+          {copiado ? 'Resumo copiado!' : 'Copiar resumo da alocação'}
+        </button>
+      </div>
       <p className="resultado-frase">
         {pdVenceu
           ? `A programação dinâmica rende ${formatarReais(pd.valor_total - melhorGuloso)} a mais que o melhor guloso: ${formatarPercentual(comparativo.ganho_percentual_termino)} sobre quem aceita o que termina primeiro e ${formatarPercentual(comparativo.ganho_percentual_valor)} sobre quem aceita o que vale mais.`

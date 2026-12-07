@@ -23,7 +23,7 @@
   --pd: #2b3df5;
   --pd-texto: #2232d6;
   --guloso: #f2b233;
-  --guloso-texto: #8a5a00;
+  --guloso-texto: #734900;
   --erro: #b42318;
 
   --sans: 'Algarismos', 'Atkinson Next', system-ui, sans-serif;
@@ -122,7 +122,22 @@ a { color: var(--pd-texto); text-underline-offset: 2px; }
 }
 
 .inicio h1 { font-size: clamp(1.9rem, 2.9vw, 2.45rem); font-weight: 800; letter-spacing: -0.025em; }
-.inicio-lide { font-size: 1.125rem; color: var(--tinta-suave); margin: 1.4rem 0 0; max-width: 46ch; }
+.inicio-etiqueta {
+  display: inline-block;
+  margin: 0 0 0.85rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--pd-texto);
+  background: color-mix(in srgb, var(--pd) 10%, #fff);
+  border: 1px solid color-mix(in srgb, var(--pd) 24%, #fff);
+}
+.inicio-lide { font-size: 1.08rem; color: var(--tinta); margin: 1.25rem 0 0; max-width: 48ch; }
+.inicio-subtexto { font-size: 0.96rem; color: var(--tinta-suave); margin: 0.8rem 0 0; max-width: 48ch; }
+.inicio-acoes { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+.inicio-acoes .botao { text-decoration: none; display: inline-flex; align-items: center; }
 
 .demo { margin: 0; }
 
@@ -159,6 +174,8 @@ a { color: var(--pd-texto); text-underline-offset: 2px; }
 
 .demo-celula.atual { box-shadow: inset 0 0 0 2px var(--tinta); }
 .demo-celula.caminho { background: var(--pd); color: #fff; font-weight: 700; }
+.demo-celula.atenuado { opacity: 0.2; }
+.demo-rotulo.demo-atenuado { opacity: 0.45; }
 
 .demo figcaption b { white-space: nowrap; }
 
@@ -171,6 +188,8 @@ a { color: var(--pd-texto); text-underline-offset: 2px; }
   font-size: 0.9rem;
   color: var(--tinta-suave);
 }
+
+.demo-controles { display: inline-flex; gap: 0.9rem; flex-shrink: 0; }
 
 .botao-texto {
   font: inherit;
@@ -295,6 +314,7 @@ td.numero { font-family: var(--mono); }
 .aviso { padding: 0.75rem 1rem; margin: 1rem 0; border-radius: var(--raio); }
 .aviso-erro { color: var(--erro); background: #fdf0ef; }
 .aviso-info { border: 1px solid var(--linha-forte); }
+.aviso-com-acao { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
 
 @media (max-width: 900px) {
   .inicio-topo { grid-template-columns: 1fr; gap: 2.5rem; }

@@ -15,10 +15,15 @@ export function preencherMochila(itens, capacidade) {
 export function reconstruirMochila(dp, itens, capacidade) {
   const caminho = []
   const escolhidos = new Set()
+  if (!dp?.length || dp.length !== itens.length + 1) {
+    return { caminho, escolhidos }
+  }
   let w = capacidade
   for (let i = itens.length; i >= 1; i--) {
     caminho.push([i, w])
-    if (itens[i - 1].custo <= w && dp[i][w] !== dp[i - 1][w]) {
+    const atual = dp[i]?.[w]
+    const anterior = dp[i - 1]?.[w]
+    if (itens[i - 1].custo <= w && atual != null && anterior != null && atual !== anterior) {
       escolhidos.add(i - 1)
       w -= itens[i - 1].custo
     }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { buscarPresets } from '../api/cliente.js'
 
@@ -10,6 +10,34 @@ export default function usePresets() {
   const [presets, setPresets] = useState(dadosEmCache)
   const [erro, setErro] = useState('')
   const [carregando, setCarregando] = useState(!dadosEmCache)
+  const [atualizandoPrecos, setAtualizandoPrecos] = useState(false)
+
+  const carregar = useCallback(({ atualizarPrecos = false } = {}) => {
+    if (atualizarPrecos) {
+      setAtualizandoPrecos(true)
+      cache = buscarPresets({ atualizarPrecos: true })
+    } else {
+      setCarregando(true)
+      if (!cache) cache = buscarPresets()
+    }
+
+    return cache
+      .then((dados) => {
+        dadosEmCache = dados
+        setPresets(dados)
+        setErro('')
+        return dados
+      })
+      .catch((e) => {
+        cache = null
+        setErro(e.message)
+        return null
+      })
+      .finally(() => {
+        setCarregando(false)
+        setAtualizandoPrecos(false)
+      })
+  }, [])
 
   useEffect(() => {
     if (dadosEmCache) {
@@ -43,5 +71,5 @@ export default function usePresets() {
     }
   }, [])
 
-  return { presets, erro, carregando }
+  return { presets, erro, carregando, atualizandoPrecos, recarregar: carregar }
 }

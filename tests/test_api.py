@@ -12,8 +12,34 @@ def test_health():
 def test_presets():
     dados = cliente.get("/api/presets").json()
     assert dados["unidades"]["moeda"] == "R$"
+    assert dados["catalogo_aws"]["origem"] in {"api", "local"}
+    assert dados["catalogo_aws"]["origem_label"] in {"Preços: API ao vivo", "Preços: Catálogo local"}
     assert len(dados["cenarios_orcamento"]) >= 1
     assert len(dados["cenarios_gpu"]) >= 1
+
+
+def test_otimizar_orcamento_lista_vazia_e_orcamento_zero():
+    vazio = cliente.post("/api/otimizar-orcamento", json={"orcamento": 500, "workloads": []}).json()
+    assert vazio["pd"]["valor_total"] == 0
+    assert vazio["pd"]["itens_selecionados"] == []
+    assert vazio["consistencia_pd"]["valores_iguais"]
+
+    orc_zero = cliente.post(
+        "/api/otimizar-orcamento",
+        json={
+            "orcamento": 0,
+            "workloads": [{"id": "w1", "nome": "App", "instancia": "Básico", "custo": 100, "valor": 300}],
+        },
+    ).json()
+    assert orc_zero["pd"]["valor_total"] == 0
+    assert orc_zero["pd"]["custo_total"] == 0
+
+
+def test_agendar_gpus_lista_vazia():
+    dados = cliente.post("/api/agendar-gpus", json={"reservas": []}).json()
+    assert dados["pd"]["valor_total"] == 0
+    assert dados["pd"]["reservas_aceitas"] == []
+    assert dados["consistencia_pd"]["valores_iguais"]
 
 
 def test_otimizar_orcamento_com_preset():

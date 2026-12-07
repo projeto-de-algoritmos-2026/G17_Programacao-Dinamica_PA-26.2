@@ -25,8 +25,9 @@ function mensagemDeErro(dados, status) {
   return `Erro ${status} ao falar com o backend.`
 }
 
-export function buscarPresets() {
-  return requisitar('/api/presets')
+export function buscarPresets({ atualizarPrecos = false } = {}) {
+  const query = atualizarPrecos ? '?atualizar_precos=true' : ''
+  return requisitar(`/api/presets${query}`)
 }
 
 export function otimizarOrcamento(corpo) {

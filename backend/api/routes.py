@@ -1,10 +1,10 @@
 from fastapi import APIRouter
 
 from backend.core.dados.cenarios import (
-    carregar_catalogo_aws,
     listar_cenarios_gpu,
     listar_cenarios_orcamento,
 )
+from backend.core.dados.fonte_precos import obter_catalogo_precos
 from backend.core.modelos import (
     ReservaGPU,
     ResultadoInterval,
@@ -138,8 +138,8 @@ def _montar_consistencia_pd(
 
 
 @router.get("/presets", response_model=PresetsResponse)
-def obter_presets() -> PresetsResponse:
-    catalogo = carregar_catalogo_aws()
+def obter_presets(atualizar_precos: bool = False) -> PresetsResponse:
+    catalogo = obter_catalogo_precos(forcar_atualizacao=atualizar_precos)
     cenarios_orc = [
         CenarioOrcamentoSchema(
             id=c.id,

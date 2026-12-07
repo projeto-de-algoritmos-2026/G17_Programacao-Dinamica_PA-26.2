@@ -18,7 +18,9 @@ O **CloudPilot** é uma ferramenta web que ajuda a decidir **como gastar recurso
 
 Cada problema roda a **programação dinâmica** (versões iterativa e memoizada) e **algoritmos gulosos** (um no orçamento, dois nas reservas de GPU), e compara os resultados em reais. O guloso decide rápido, mas cai em armadilhas; os cenários prontos mostram exatamente onde.
 
-O site também mostra como a programação dinâmica chegou à resposta: no orçamento, a tabela `dp[i][w]` com o caminho da reconstrução; nas reservas de GPU, os pedidos na ordem de término com `p(j)` e `OPT(j)`.
+O site também mostra como a programação dinâmica chegou à resposta: no orçamento, a tabela `dp[i][w]` (com destaque isolado do *backtracking* e paginação para orçamentos grandes) e o comparador de métricas entre as versões iterativa e memoizada; nas reservas de GPU, os pedidos na ordem de término com inspeção interativa de `p(j)`, `OPT(j)` e conflitos descartados.
+
+Entre os recursos da interface estão recálculo automático em tempo real (incluindo controle deslizante de orçamento $W$), ordenação e filtros das listas de entrada, destaque explícito do custo da armadilha gulosa, resumo copiável da alocação e consulta opcional a preços públicos em tempo real (Azure Retail Prices API) com fallback automático para o catálogo local.
 
 Todos os valores estão em **reais (R$)**: custo e retorno em R$/mês, horários em horas do dia (0h a 24h). As unidades ficam em [`backend/core/unidades.py`](backend/core/unidades.py).
 
@@ -106,18 +108,20 @@ Os testes comparam a PD com força bruta em entradas aleatórias, conferem que o
 ```
 backend/
   core/solvers/   mochila e interval scheduling (PD e guloso)
-  core/dados/     cenários prontos e catálogo de planos em R$
+  core/dados/     cenários prontos, catálogo local (catalog.json) e fonte ao vivo (fonte_precos.py)
   core/unidades.py
-  api/            rotas FastAPI
+  api/            rotas FastAPI (/api/presets, /api/otimizar-orcamento, /api/agendar-gpus)
   schemas/        contratos Pydantic
 frontend/src/
-  paginas/        uma página por arquivo
-  componentes/    peças reaproveitadas entre páginas (tabela dp, placar, cronograma)
+  api/            cliente HTTP para o backend
+  hooks/          carregamento em cache e atualização dos presets
+  paginas/        uma página por arquivo (Inicio, Orcamento, ReservasGPU)
+  componentes/    peças reaproveitadas (TabelaMochila, CronogramaGPU, Placar, SeletorModoDp, etc.)
   estilos/        CSS global e das páginas de ferramenta
-  utils/          formatação em R$ e a mochila da demonstração inicial
+  utils/          formatação em R$, mochila da demonstração e cópia de resumo
   rotas.jsx       lista de páginas (adicione aqui as novas)
-tests/            testes com pytest
+tests/            testes com pytest (solvers, cenários, fonte de preços e API)
 ```
 
 ## Outros
-Os planos do catálogo (Básico, Padrão, Rápido, Muita memória, Com GPU...) usam preços de referência de máquinas da AWS (us-east-1, sob demanda), convertidos de dólar a R$ 5,50 e arredondados; o nome técnico de cada máquina fica no campo `referencia_aws` de [`catalog.json`](backend/core/dados/catalog.json). Os preços servem para dar escala aos exemplos, não como cotação.
+Os planos do catálogo (Básico, Padrão, Rápido, Muita memória, Com GPU...) têm fallback local baseado em preços de referência da AWS (`us-east-1`, sob demanda) em [`catalog.json`](backend/core/dados/catalog.json), convertidos de dólar a R$ 5,50 e arredondados. Quando há conexão à internet, [`fonte_precos.py`](backend/core/dados/fonte_precos.py) consulta a Azure Retail Prices API (sem autenticação, com cache em memória e timeout curto) para atualizar os valores de referência em tempo real, exibindo a origem ativa na interface.
