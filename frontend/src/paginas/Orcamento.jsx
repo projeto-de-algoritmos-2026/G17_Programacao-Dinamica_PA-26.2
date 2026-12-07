@@ -146,14 +146,49 @@ export default function Orcamento() {
         <Aviso>{erro}</Aviso>
       </section>
 
-      {resultado && <Resultados resultado={resultado} aoSelecionarModo={trocarModoDp} carregando={carregando} />}
+      {resultado && (
+        <Resultados
+          resultado={resultado}
+          cenario={cenario}
+          aoSelecionarModo={trocarModoDp}
+          carregando={carregando}
+        />
+      )}
     </div>
   )
 }
 
-function Resultados({ resultado, aoSelecionarModo, carregando }) {
+function resumirNomes(lista) {
+  return lista.map((item) => item.nome).join(', ')
+}
+
+function Resultados({ resultado, cenario, aoSelecionarModo, carregando }) {
   const { itensCalculados: itens, pd, guloso, comparativo, consistencia_pd: consistencia } = resultado
   const modoCalculado = consistencia?.abordagem_principal ?? (pd.algoritmo.includes('memoizado') ? 'memoizado' : 'iterativo')
+  const idsPd = new Set(pd.itens_selecionados.map((w) => w.id))
+  const idsGuloso = new Set(guloso.itens_selecionados.map((w) => w.id))
+  const soNaPd = pd.itens_selecionados.filter((w) => !idsGuloso.has(w.id))
+  const soNoGuloso = guloso.itens_selecionados.filter((w) => !idsPd.has(w.id))
+
+  const armadilha = comparativo.pd_venceu
+    ? {
+        titulo: `Custo da armadilha gulosa: ${formatarReais(comparativo.ganho_valor_absoluto)}/mês deixados na mesa`,
+        ehCenarioArmadilha: Boolean(cenario?.destaque_adversarial),
+        descricao: [
+          soNoGuloso.length ? `O guloso priorizou ${resumirNomes(soNoGuloso)} pela razão retorno/custo` : '',
+          soNaPd.length ? `e acabou deixando de fora ${resumirNomes(soNaPd)}.` : '',
+        ]
+          .filter(Boolean)
+          .join(' '),
+        perdas: [
+          {
+            nome: 'Guloso (retorno por real)',
+            perda: comparativo.ganho_valor_absoluto,
+            percentual: pd.valor_total > 0 ? (comparativo.ganho_valor_absoluto / pd.valor_total) * 100 : 0,
+          },
+        ],
+      }
+    : null
 
   return (
     <section className="bloco resultado">
@@ -165,29 +200,76 @@ function Resultados({ resultado, aoSelecionarModo, carregando }) {
       </p>
 
       <Placar
+        armadilha={armadilha}
         linhas={[
-          { nome: 'Programação dinâmica', valor: pd.valor_total, tipo: 'pd' },
-          { nome: 'Guloso (retorno por real)', valor: guloso.valor_total, tipo: 'guloso' },
+          {
+            nome: 'Programação dinâmica',
+            detalhe: `${pd.itens_selecionados.length} de ${itens.length} serviços · ${formatarReais(pd.custo_total)} gastos`,
+            valor: pd.valor_total,
+            ganho: comparativo.pd_venceu ? comparativo.ganho_valor_absoluto : 0,
+            tipo: 'pd',
+          },
+          {
+            nome: 'Guloso (retorno por real)',
+            detalhe: `${guloso.itens_selecionados.length} de ${itens.length} serviços · ${formatarReais(guloso.custo_total)} gastos`,
+            valor: guloso.valor_total,
+            diferenca: comparativo.pd_venceu ? -comparativo.ganho_valor_absoluto : 0,
+            tipo: 'guloso',
+          },
         ]}
       />
 
       <h3>A tabela da programação dinâmica</h3>
       <TabelaMochila tabela={pd.tabela_dp} itens={itens} orcamento={pd.orcamento} />
 
+      {comparativo.pd_venceu && (soNaPd.length > 0 || soNoGuloso.length > 0) && (
+        <div className="diferenca-escolhas" aria-label="Diferença entre as escolhas">
+          {soNaPd.length > 0 && (
+            <p>
+              <strong className="cor-pd">Só a PD encaixou:</strong>{' '}
+              {soNaPd.map((w) => `${w.nome} (+${formatarReais(w.valor)})`).join(', ')}
+            </p>
+          )}
+          {soNoGuloso.length > 0 && (
+            <p>
+              <strong className="cor-guloso">Isca escolhida só pelo guloso:</strong>{' '}
+              {soNoGuloso.map((w) => `${w.nome} (+${formatarReais(w.valor)})`).join(', ')}
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="escolhas">
         {[
-          { dados: pd, nome: 'Programação dinâmica', tipo: 'pd' },
-          { dados: guloso, nome: 'Guloso', tipo: 'guloso' },
-        ].map(({ dados, nome, tipo }) => (
+          { dados: pd, nome: 'Programação dinâmica', tipo: 'pd', outroIds: idsGuloso },
+          { dados: guloso, nome: 'Guloso', tipo: 'guloso', outroIds: idsPd },
+        ].map(({ dados, nome, tipo, outroIds }) => (
           <div key={nome} className={`escolha escolha-${tipo}`}>
-            <h4>{nome}</h4>
+            <div className="escolha-topo">
+              <h4>{nome}</h4>
+              <span className={`escolha-retorno ${tipo === 'pd' ? 'cor-pd' : 'cor-guloso'}`}>
+                Retorno: {formatarReais(dados.valor_total)}
+              </span>
+            </div>
             <ul>
-              {dados.itens_selecionados.map((w) => (
-                <li key={w.id}>
-                  <span>{w.nome} <small>{w.instancia}</small></span>
-                  <span className="numero">{formatarReais(w.custo)}</span>
-                </li>
-              ))}
+              {dados.itens_selecionados.map((w) => {
+                const exclusivo = !outroIds.has(w.id)
+                return (
+                  <li key={w.id} className={exclusivo ? `escolha-item-exclusivo-${tipo}` : ''}>
+                    <span>
+                      {w.nome} <small>{w.instancia}</small>
+                      {exclusivo && (
+                        <span className={`escolha-tag escolha-tag-${tipo}`}>
+                          {tipo === 'pd' ? 'Exclusivo da PD' : 'Só no guloso'}
+                        </span>
+                      )}
+                    </span>
+                    <span className="numero">
+                      {formatarReais(w.custo)} → +{formatarReais(w.valor)}
+                    </span>
+                  </li>
+                )
+              })}
             </ul>
             <p className="escolha-uso">
               <span className="escolha-medidor"><span style={{ width: `${dados.orcamento ? (dados.custo_total / dados.orcamento) * 100 : 0}%` }} /></span>

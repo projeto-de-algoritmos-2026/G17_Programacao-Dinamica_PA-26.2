@@ -17,21 +17,75 @@ table input { min-width: 90px; }
 
 .resultado-frase { font-size: 1.15rem; max-width: 64ch; margin: 0 0 1.5rem; }
 
-.placar { display: grid; gap: 0.6rem; max-width: 760px; }
+.placar-bloco { display: grid; gap: 1rem; max-width: 780px; }
+
+.armadilha-alerta {
+  border: 1px solid color-mix(in srgb, var(--guloso) 65%, #fff);
+  border-left: 4px solid var(--guloso);
+  background: color-mix(in srgb, var(--guloso) 10%, #fff);
+  border-radius: var(--raio);
+  padding: 0.9rem 1.05rem;
+}
+
+.armadilha-alerta-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.armadilha-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--guloso-texto);
+  background: color-mix(in srgb, var(--guloso) 28%, #fff);
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+}
+
+.armadilha-alerta-texto {
+  margin: 0.45rem 0 0;
+  font-size: 0.9rem;
+  color: var(--tinta);
+}
+
+.armadilha-perdas {
+  list-style: none;
+  margin: 0.65rem 0 0;
+  padding: 0.55rem 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--guloso) 35%, #fff);
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.armadilha-perdas li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.placar { display: grid; gap: 0.75rem; }
 
 .placar-linha {
   display: grid;
-  grid-template-columns: 13rem 1fr 7rem;
+  grid-template-columns: 15rem 1fr 8.5rem;
   gap: 1rem;
   align-items: center;
 }
 
-.placar-nome { font-weight: 600; font-size: 0.95rem; }
+.placar-nome { font-weight: 600; font-size: 0.95rem; display: grid; }
+.placar-detalhe { font-weight: 400; font-size: 0.78rem; color: var(--tinta-suave); }
 .placar-trilho { height: 14px; background: var(--trilho); border-radius: 3px; overflow: hidden; }
 .placar-barra { display: block; height: 100%; border-radius: 3px; }
 .placar-pd .placar-barra { background: var(--pd); }
 .placar-guloso .placar-barra { background: var(--guloso); }
-.placar-valor { font-family: var(--mono); font-weight: 700; text-align: right; }
+.placar-valor { font-family: var(--mono); font-weight: 700; text-align: right; display: grid; }
+.placar-diferenca { font-size: 0.75rem; font-weight: 600; }
 .placar-pd .placar-valor { color: var(--pd-texto); }
 
 /* ---------- Tabela dp[i][w] ---------- */
@@ -133,9 +187,40 @@ table input { min-width: 90px; }
 
 .cg-bloco { position: absolute; top: 2px; bottom: 2px; border-radius: 2px; background: #fff; border: 1.5px solid var(--linha-forte); }
 .cg-bloco-pd { background: var(--pd); border-color: var(--pd); }
+.cg-bloco-guloso { background: color-mix(in srgb, var(--guloso) 35%, #fff); border-color: var(--guloso); }
 
-.cg-marca { width: 2.6rem; text-align: center; }
+.cg-isca .cg-nome { color: var(--guloso-texto); }
+.cg-nota { font-weight: 600; }
+
+.cg-amostra {
+  display: inline-block;
+  width: 18px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.cg-amostra-pd { background: var(--pd); border: 1.5px solid var(--pd); }
+.cg-amostra-guloso { background: color-mix(in srgb, var(--guloso) 35%, #fff); border: 1.5px solid var(--guloso); }
+.cg-amostra-recusada { background: #fff; border: 1.5px solid var(--linha-forte); }
+
+.cg-marca { width: 3.4rem; text-align: center; }
 th.cg-marca { font-size: 0.75rem; }
+
+.cg-rodape td, .cg-rodape-perda td {
+  border-top: 1.5px solid var(--linha-forte);
+  border-bottom: none;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding-top: 0.6rem;
+}
+
+.cg-rodape-perda td {
+  border-top: 1px solid var(--linha);
+  padding-top: 0.35rem;
+  font-size: 0.78rem;
+}
+
+.cg-total { font-family: var(--mono); white-space: nowrap; }
 
 .marca-ponto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--linha-forte); }
 .ligada-pd { background: var(--pd); border-color: var(--pd); }
@@ -146,9 +231,31 @@ th.cg-marca { font-size: 0.75rem; }
 
 /* ---------- Escolhas de cada algoritmo ---------- */
 
-.escolhas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; margin-top: 2.5rem; }
+.diferenca-escolhas {
+  margin-top: 1.5rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio);
+  background: color-mix(in srgb, var(--trilho) 55%, #fff);
+  font-size: 0.9rem;
+}
 
-.escolha h4 { display: flex; align-items: center; gap: 0.5rem; font-size: 1rem; margin-bottom: 0.6rem; }
+.diferenca-escolhas p { margin: 0.25rem 0; }
+
+.escolhas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; margin-top: 2rem; }
+
+.escolha-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+
+.escolha-retorno { font-family: var(--mono); font-size: 0.9rem; font-weight: 700; }
+
+.escolha h4 { display: flex; align-items: center; gap: 0.5rem; font-size: 1rem; margin: 0; }
 .escolha h4::before { content: ''; width: 10px; height: 10px; border-radius: 50%; }
 .escolha-pd h4::before { background: var(--pd); }
 .escolha-guloso h4::before { background: var(--guloso); }
@@ -156,7 +263,33 @@ th.cg-marca { font-size: 0.75rem; }
 .escolha ul { list-style: none; margin: 0; padding: 0; }
 .escolha li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--linha); }
 .escolha li small { color: var(--tinta-suave); font-family: var(--mono); font-size: 0.75rem; margin-left: 0.3rem; }
-.escolha li .numero { font-family: var(--mono); }
+.escolha li .numero { font-family: var(--mono); white-space: nowrap; }
+
+.escolha-tag {
+  display: inline-block;
+  margin-left: 0.45rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0.08rem 0.45rem;
+  vertical-align: middle;
+}
+
+.escolha-tag-pd {
+  color: var(--pd-texto);
+  background: color-mix(in srgb, var(--pd) 12%, #fff);
+}
+
+.escolha-tag-guloso {
+  color: var(--guloso-texto);
+  background: color-mix(in srgb, var(--guloso) 24%, #fff);
+}
+
+.escolha-recusadas {
+  margin: 0.75rem 0 0;
+  font-size: 0.82rem;
+  color: var(--tinta-suave);
+}
 
 .escolha-uso { display: flex; align-items: center; gap: 0.75rem; font-size: 0.875rem; color: var(--tinta-suave); margin: 0.75rem 0 0; }
 .escolha-medidor { flex: 0 0 120px; height: 6px; background: var(--trilho); border-radius: 3px; overflow: hidden; }

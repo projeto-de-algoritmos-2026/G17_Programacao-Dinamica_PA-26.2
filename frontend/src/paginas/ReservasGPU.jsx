@@ -8,7 +8,7 @@ import Placar from '../componentes/Placar.jsx'
 import SeletorCenario from '../componentes/SeletorCenario.jsx'
 import SeletorModoDp, { ComparadorModoDp } from '../componentes/SeletorModoDp.jsx'
 import usePresets from '../hooks/usePresets.js'
-import { formatarPercentual, formatarReais, paraInteiro } from '../utils/formatar.js'
+import { formatarHora, formatarPercentual, formatarReais, paraInteiro } from '../utils/formatar.js'
 
 // Interval scheduling ponderado: quais pedidos de GPU aceitar sem sobrepor horários.
 
@@ -123,16 +123,59 @@ export default function ReservasGPU() {
         <Aviso>{erro}</Aviso>
       </section>
 
-      {resultado && <Resultados resultado={resultado} aoSelecionarModo={trocarModoDp} carregando={carregando} />}
+      {resultado && (
+        <Resultados
+          resultado={resultado}
+          cenario={cenario}
+          aoSelecionarModo={trocarModoDp}
+          carregando={carregando}
+        />
+      )}
     </div>
   )
 }
 
-function Resultados({ resultado, aoSelecionarModo, carregando }) {
+function horasOcupadas(reservas) {
+  return reservas.reduce((total, r) => total + (r.fim - r.inicio), 0)
+}
+
+function Resultados({ resultado, cenario, aoSelecionarModo, carregando }) {
   const { pd, guloso_termino: termino, guloso_valor: valor, comparativo, consistencia_pd: consistencia } = resultado
   const modoCalculado = consistencia?.abordagem_principal ?? (pd.algoritmo.includes('memoizado') ? 'memoizado' : 'iterativo')
   const melhorGuloso = Math.max(termino.valor_total, valor.valor_total)
   const pdVenceu = pd.valor_total > melhorGuloso
+  const perdaG1 = pd.valor_total - termino.valor_total
+  const perdaG2 = pd.valor_total - valor.valor_total
+  const houvePerdaGulosa = perdaG1 > 0 || perdaG2 > 0
+
+  const idsPd = new Set(pd.reservas_aceitas.map((r) => r.id))
+  const perdas = []
+  if (perdaG1 > 0) {
+    perdas.push({
+      nome: 'G1 · termina primeiro',
+      perda: perdaG1,
+      percentual: pd.valor_total > 0 ? (perdaG1 / pd.valor_total) * 100 : 0,
+    })
+  }
+  if (perdaG2 > 0) {
+    perdas.push({
+      nome: 'G2 · maior valor',
+      perda: perdaG2,
+      percentual: pd.valor_total > 0 ? (perdaG2 / pd.valor_total) * 100 : 0,
+    })
+  }
+
+  const armadilha = houvePerdaGulosa
+    ? {
+        titulo: pdVenceu
+          ? `Custo da armadilha gulosa: até ${formatarReais(Math.max(perdaG1, perdaG2))} perdidos na agenda`
+          : 'Uma heurística gulosa empatou, mas a outra caiu na armadilha',
+        ehCenarioArmadilha: Boolean(cenario?.destaque_adversarial),
+        descricao:
+          'Aceitar pedidos curtos no início ou um pedido longo de valor isolado alto bloqueia combinações mais rentáveis ao longo do dia.',
+        perdas,
+      }
+    : null
 
   return (
     <section className="bloco resultado">
@@ -144,10 +187,29 @@ function Resultados({ resultado, aoSelecionarModo, carregando }) {
       </p>
 
       <Placar
+        armadilha={armadilha}
         linhas={[
-          { nome: 'Programação dinâmica', valor: pd.valor_total, tipo: 'pd' },
-          { nome: 'G1 · termina primeiro', valor: termino.valor_total, tipo: 'guloso' },
-          { nome: 'G2 · maior valor', valor: valor.valor_total, tipo: 'guloso' },
+          {
+            nome: 'Programação dinâmica',
+            detalhe: `${pd.reservas_aceitas.length} aceitas · ${horasOcupadas(pd.reservas_aceitas)}h ocupadas`,
+            valor: pd.valor_total,
+            ganho: pdVenceu ? pd.valor_total - melhorGuloso : 0,
+            tipo: 'pd',
+          },
+          {
+            nome: 'G1 · termina primeiro',
+            detalhe: `${termino.reservas_aceitas.length} aceitas · ${horasOcupadas(termino.reservas_aceitas)}h ocupadas`,
+            valor: termino.valor_total,
+            diferenca: perdaG1 > 0 ? -perdaG1 : 0,
+            tipo: 'guloso',
+          },
+          {
+            nome: 'G2 · maior valor',
+            detalhe: `${valor.reservas_aceitas.length} aceitas · ${horasOcupadas(valor.reservas_aceitas)}h ocupadas`,
+            valor: valor.valor_total,
+            diferenca: perdaG2 > 0 ? -perdaG2 : 0,
+            tipo: 'guloso',
+          },
         ]}
       />
 
@@ -156,13 +218,47 @@ function Resultados({ resultado, aoSelecionarModo, carregando }) {
 
       <div className="escolhas tres">
         {[
-          { dados: pd, nome: 'Programação dinâmica', tipo: 'pd' },
-          { dados: termino, nome: 'G1 · termina primeiro', tipo: 'guloso' },
-          { dados: valor, nome: 'G2 · maior valor', tipo: 'guloso' },
-        ].map(({ dados, nome, tipo }) => (
+          { dados: pd, nome: 'Programação dinâmica', tipo: 'pd', perda: 0 },
+          { dados: termino, nome: 'G1 · termina primeiro', tipo: 'guloso', perda: perdaG1 },
+          { dados: valor, nome: 'G2 · maior valor', tipo: 'guloso', perda: perdaG2 },
+        ].map(({ dados, nome, tipo, perda }) => (
           <div key={nome} className={`escolha escolha-${tipo}`}>
-            <h4>{nome}</h4>
-            <p className="escolha-uso">{dados.reservas_aceitas.length} pedidos aceitos, {formatarReais(dados.valor_total)}</p>
+            <div className="escolha-topo">
+              <h4>{nome}</h4>
+              <span className={`escolha-retorno ${tipo === 'pd' ? 'cor-pd' : 'cor-guloso'}`}>
+                {formatarReais(dados.valor_total)}
+                {perda > 0 && ` (−${formatarReais(perda)})`}
+              </span>
+            </div>
+            <p className="escolha-uso">
+              {dados.reservas_aceitas.length} aceitos · {horasOcupadas(dados.reservas_aceitas)}h de uso ·{' '}
+              {dados.reservas_rejeitadas.length} recusados
+            </p>
+
+            <ul>
+              {dados.reservas_aceitas.map((r) => {
+                const isca = tipo === 'guloso' && !idsPd.has(r.id)
+                return (
+                  <li key={r.id} className={isca ? 'escolha-item-exclusivo-guloso' : ''}>
+                    <span>
+                      {r.nome} <small>{formatarHora(r.inicio)}–{formatarHora(r.fim)}</small>
+                      {isca && <span className="escolha-tag escolha-tag-guloso">Isca gulosa</span>}
+                    </span>
+                    <span className="numero">{formatarReais(r.valor)}</span>
+                  </li>
+                )
+              })}
+            </ul>
+
+            {dados.reservas_rejeitadas.length > 0 && (
+              <p className="escolha-recusadas">
+                <strong>Recusadas:</strong>{' '}
+                {dados.reservas_rejeitadas
+                  .map((r) => `${r.nome} (${formatarReais(r.valor)})`)
+                  .join(', ')}
+              </p>
+            )}
+
             <ListaPassos passos={dados.passos_reconstrucao} />
           </div>
         ))}

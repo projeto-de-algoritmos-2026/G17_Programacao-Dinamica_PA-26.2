@@ -42,6 +42,8 @@ def test_agendar_gpus_com_preset():
     assert dados["consistencia_pd"]["metricas_iterativo"]["estados_calculados"] == len(cenario["reservas"])
     assert dados["consistencia_pd"]["metricas_memoizado"]["chamadas_recursivas"] >= len(cenario["reservas"])
     assert dados["comparativo"]["pd_venceu_ambos"]
+    assert dados["comparativo"]["ganho_sobre_termino"] == dados["pd"]["valor_total"] - dados["guloso_termino"]["valor_total"]
+    assert dados["comparativo"]["ganho_sobre_valor"] == dados["pd"]["valor_total"] - dados["guloso_valor"]["valor_total"]
     for chave in ("pd", "guloso_termino", "guloso_valor"):
         total = len(dados[chave]["reservas_aceitas"]) + len(dados[chave]["reservas_rejeitadas"])
         assert total == len(cenario["reservas"])
