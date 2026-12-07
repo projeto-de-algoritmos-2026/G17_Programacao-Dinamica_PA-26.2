@@ -11,7 +11,7 @@
 ---
 
 ## Sobre
-O **CloudPilot** é uma ferramenta web que ajuda a decidir **como gastar recursos de computação**. Você coloca os dados e ele escolhe a opção de maior retorno, em dois problemas:
+O **CloudPilot** é uma ferramenta web que ajuda a decidir **como gastar recursos de computação**, voltada a **otimização de custos** e a **logística** de agendamento interno de uma **empresa** ou laboratório por exemplo. Você coloca os dados e ele escolhe a opção de maior retorno, em dois problemas:
 
 - **Orçamento de servidores:** com o que dá para gastar no mês (por exemplo, os R$ 1.000 de uma empresa júnior), quais serviços colocar no ar para ter o maior retorno? Resolvido com o **Problema da Mochila 0/1**.
 - **Reservas de GPU:** vários grupos pedem a GPU do laboratório em horários que se cruzam. Quais pedidos aceitar para o dia render mais? Resolvido com **escalonamento de intervalos com peso** (*weighted interval scheduling*).
@@ -121,3 +121,8 @@ tests/            testes com pytest
 
 ## Outros
 Os planos do catálogo (Básico, Padrão, Rápido, Muita memória, Com GPU...) usam preços de referência de máquinas da AWS (us-east-1, sob demanda), convertidos de dólar a R$ 5,50 e arredondados; o nome técnico de cada máquina fica no campo `referencia_aws` de [`catalog.json`](backend/core/dados/catalog.json). Os preços servem para dar escala aos exemplos, não como cotação.
+### OBS: Futuramente a implementação de API para busca automática de preço será de interesse
+
+## Vídeo de Apresentação
+
+[Link do Vídeo Gravado no Teams](https://unbbr-my.sharepoint.com/:v:/g/personal/251019771_aluno_unb_br/IQDxLlvRbABnTr5SabcDwmUrAbPP_h_2xsnGix0_cNPX9ag?e=lDLfu4&nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXcifX0%3D)
