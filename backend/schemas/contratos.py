@@ -31,7 +31,7 @@ class ResultadoAlgoritmoKnapsack(BaseModel):
     itens_selecionados: list[WorkloadOutput]
     custo_total: int
     valor_total: int
-    tabela_dp: Optional[list[list[int]]] = None
+    tabela_dp: Optional[list[list[Optional[int]]]] = None
     passos_reconstrucao: list[str]
 
 
@@ -42,11 +42,21 @@ class ComparativoOrcamento(BaseModel):
     empate: bool
 
 
+class MetricasAbordagemPD(BaseModel):
+    valor_total: int
+    estados_calculados: int
+    estados_totais: int
+    chamadas_recursivas: int = 0
+    tempo_ms: float
+
+
 class ConsistenciaPD(BaseModel):
     abordagem_principal: Literal["iterativo", "memoizado"]
     valor_iterativo: int
     valor_memoizado: int
     valores_iguais: bool
+    metricas_iterativo: Optional[MetricasAbordagemPD] = None
+    metricas_memoizado: Optional[MetricasAbordagemPD] = None
 
 
 class OtimizarOrcamentoResponse(BaseModel):

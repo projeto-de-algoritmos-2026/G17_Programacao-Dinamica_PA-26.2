@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react'
 
 import { otimizarOrcamento } from '../api/cliente.js'
 import Aviso from '../componentes/Aviso.jsx'
-import Conferencia from '../componentes/Conferencia.jsx'
 import ListaPassos from '../componentes/ListaPassos.jsx'
 import Placar from '../componentes/Placar.jsx'
 import SeletorCenario from '../componentes/SeletorCenario.jsx'
-import SeletorModoDp from '../componentes/SeletorModoDp.jsx'
+import SeletorModoDp, { ComparadorModoDp } from '../componentes/SeletorModoDp.jsx'
 import TabelaMochila from '../componentes/TabelaMochila.jsx'
 import usePresets from '../hooks/usePresets.js'
 import { formatarPercentual, formatarReais, paraInteiro } from '../utils/formatar.js'
@@ -23,7 +22,7 @@ function novoWorkload() {
 }
 
 export default function Orcamento() {
-  const { presets, erro: erroPresets } = usePresets()
+  const { presets, erro: erroPresets, carregando: carregandoPresets } = usePresets()
   const [cenarioId, setCenarioId] = useState('')
   const [orcamento, setOrcamento] = useState(1000)
   const [modoDp, setModoDp] = useState('iterativo')
@@ -65,11 +64,11 @@ export default function Orcamento() {
     )
   }
 
-  async function otimizar() {
+  async function otimizar(modo = modoDp) {
     setCarregando(true)
     setErro('')
     try {
-      const dados = await otimizarOrcamento({ orcamento, workloads, modo_dp: modoDp })
+      const dados = await otimizarOrcamento({ orcamento, workloads, modo_dp: modo })
       setResultado({ ...dados, itensCalculados: workloads })
     } catch (e) {
       setErro(e.message)
@@ -79,6 +78,11 @@ export default function Orcamento() {
     }
   }
 
+  function trocarModoDp(novoModo) {
+    setModoDp(novoModo)
+    if (resultado && workloads.length) otimizar(novoModo)
+  }
+
   return (
     <div className="pagina">
       <header className="pagina-topo">
@@ -86,6 +90,7 @@ export default function Orcamento() {
         <p>Com o dinheiro que dá para gastar no mês, quais serviços colocar no ar para ter o maior retorno? Problema da mochila 0/1.</p>
       </header>
 
+      <Aviso tipo="info">{carregandoPresets ? 'Carregando cenários e catálogo do servidor…' : ''}</Aviso>
       <Aviso>{erroPresets}</Aviso>
 
       <section className="bloco">
@@ -96,7 +101,7 @@ export default function Orcamento() {
             <span className="campo-rotulo">Orçamento (R$/mês)</span>
             <input type="number" min="0" max="10000" step="50" value={orcamento} onChange={(e) => setOrcamento(paraInteiro(e.target.value))} />
           </label>
-          <SeletorModoDp valor={modoDp} aoMudar={setModoDp} />
+          <SeletorModoDp valor={modoDp} aoMudar={trocarModoDp} consistencia={resultado?.consistencia_pd} />
         </div>
         {cenario && <p className="descricao-cenario">{cenario.descricao}</p>}
 
@@ -133,21 +138,22 @@ export default function Orcamento() {
         </div>
 
         <div className="acoes">
-          <button className="botao botao-secundario" onClick={() => setWorkloads((l) => [...l, novoWorkload()])}>Adicionar serviço</button>
-          <button className="botao" onClick={otimizar} disabled={carregando || !workloads.length}>
+          <button className="botao botao-secundario" onClick={() => setWorkloads((l) => [...l, novoWorkload()])} disabled={carregandoPresets}>Adicionar serviço</button>
+          <button className="botao" onClick={() => otimizar()} disabled={carregando || carregandoPresets || !workloads.length}>
             {carregando ? 'Calculando…' : 'Calcular'}
           </button>
         </div>
         <Aviso>{erro}</Aviso>
       </section>
 
-      {resultado && <Resultados resultado={resultado} />}
+      {resultado && <Resultados resultado={resultado} aoSelecionarModo={trocarModoDp} carregando={carregando} />}
     </div>
   )
 }
 
-function Resultados({ resultado }) {
+function Resultados({ resultado, aoSelecionarModo, carregando }) {
   const { itensCalculados: itens, pd, guloso, comparativo, consistencia_pd: consistencia } = resultado
+  const modoCalculado = consistencia?.abordagem_principal ?? (pd.algoritmo.includes('memoizado') ? 'memoizado' : 'iterativo')
 
   return (
     <section className="bloco resultado">
@@ -192,7 +198,12 @@ function Resultados({ resultado }) {
         ))}
       </div>
 
-      <Conferencia consistencia={consistencia} />
+      <ComparadorModoDp
+        consistencia={consistencia}
+        modoAtivo={modoCalculado}
+        aoSelecionar={aoSelecionarModo}
+        carregando={carregando}
+      />
     </section>
   )
 }

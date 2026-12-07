@@ -1,3 +1,6 @@
+import time
+from typing import Optional
+
 from backend.core.modelos import ResultadoKnapsack, Workload
 
 
@@ -8,8 +11,9 @@ def resolver_knapsack_iterativo(
     if orcamento < 0:
         raise ValueError("O orçamento não pode ser negativo.")
 
+    inicio_t = time.perf_counter()
     n = len(workloads)
-    dp = [[0] * (orcamento + 1) for _ in range(n + 1)]
+    dp: list[list[Optional[int]]] = [[0] * (orcamento + 1) for _ in range(n + 1)]
 
     for i in range(1, n + 1):
         item = workloads[i - 1]
@@ -17,9 +21,9 @@ def resolver_knapsack_iterativo(
             raise ValueError(f"Custo negativo não permitido: {item.nome}")
 
         for w in range(orcamento + 1):
-            sem_item = dp[i - 1][w]
+            sem_item = dp[i - 1][w] or 0
             if item.custo <= w:
-                com_item = item.valor + dp[i - 1][w - item.custo]
+                com_item = item.valor + (dp[i - 1][w - item.custo] or 0)
                 dp[i][w] = com_item if com_item > sem_item else sem_item
             else:
                 dp[i][w] = sem_item
@@ -43,15 +47,21 @@ def resolver_knapsack_iterativo(
             )
 
     escolhidos.reverse()
+    estados_totais = n * (orcamento + 1)
+    tempo_ms = round((time.perf_counter() - inicio_t) * 1000, 3)
 
     return ResultadoKnapsack(
         algoritmo="knapsack_dp_iterativo",
         orcamento=orcamento,
         itens_selecionados=escolhidos,
         custo_total=sum(item.custo for item in escolhidos),
-        valor_total=dp[n][orcamento],
+        valor_total=dp[n][orcamento] or 0,
         tabela_dp=dp,
         passos_reconstrucao=passos,
+        estados_calculados=estados_totais,
+        estados_totais=estados_totais,
+        chamadas_recursivas=0,
+        tempo_ms=tempo_ms,
     )
 
 
@@ -66,11 +76,15 @@ def resolver_knapsack_memoizado(
         if item.custo < 0:
             raise ValueError(f"Custo negativo não permitido: {item.nome}")
 
+    inicio_t = time.perf_counter()
     n = len(workloads)
     memo: dict[tuple[int, int], int] = {}
+    chamadas = 0
 
     def solve(i: int, w: int) -> int:
-        if i == 0 or w == 0:
+        nonlocal chamadas
+        chamadas += 1
+        if i == 0:
             return 0
         chave = (i, w)
         if chave in memo:
@@ -88,6 +102,8 @@ def resolver_knapsack_memoizado(
         return melhor
 
     valor_otimo = solve(n, orcamento)
+    chamadas_solve = chamadas
+    estados_visitados = len(memo)
 
     escolhidos: list[Workload] = []
     passos: list[str] = []
@@ -110,9 +126,11 @@ def resolver_knapsack_memoizado(
             )
 
     escolhidos.reverse()
+    tempo_ms = round((time.perf_counter() - inicio_t) * 1000, 3)
 
-    tabela_dp = [
-        [memo.get((i, cap), 0) for cap in range(orcamento + 1)]
+    # Linha 0 é o caso base (0); nas demais, None marca estados nunca visitados na memoização.
+    tabela_dp: list[list[Optional[int]]] = [
+        [0] * (orcamento + 1) if i == 0 else [memo.get((i, cap)) for cap in range(orcamento + 1)]
         for i in range(n + 1)
     ]
 
@@ -124,4 +142,8 @@ def resolver_knapsack_memoizado(
         valor_total=valor_otimo,
         tabela_dp=tabela_dp,
         passos_reconstrucao=passos,
+        estados_calculados=estados_visitados,
+        estados_totais=n * (orcamento + 1),
+        chamadas_recursivas=chamadas_solve,
+        tempo_ms=tempo_ms,
     )

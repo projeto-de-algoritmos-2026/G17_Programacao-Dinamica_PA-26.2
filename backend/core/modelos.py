@@ -46,8 +46,12 @@ class ResultadoKnapsack:
     itens_selecionados: list[Workload]
     custo_total: int
     valor_total: int
-    tabela_dp: Optional[list[list[int]]] = None
+    tabela_dp: Optional[list[list[Optional[int]]]] = None
     passos_reconstrucao: list[str] = field(default_factory=list)
+    estados_calculados: int = 0
+    estados_totais: int = 0
+    chamadas_recursivas: int = 0
+    tempo_ms: float = 0.0
 
 
 @dataclass
@@ -59,6 +63,10 @@ class ResultadoInterval:
     predecessores: list[int] = field(default_factory=list)
     vetor_opt: list[int] = field(default_factory=list)
     passos_reconstrucao: list[str] = field(default_factory=list)
+    estados_calculados: int = 0
+    estados_totais: int = 0
+    chamadas_recursivas: int = 0
+    tempo_ms: float = 0.0
 
 
 @dataclass(frozen=True)

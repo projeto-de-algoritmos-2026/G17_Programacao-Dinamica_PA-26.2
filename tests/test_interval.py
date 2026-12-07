@@ -38,6 +38,64 @@ def test_lista_vazia():
     assert resolver_interval_memoizado([]).valor_total == 0
 
 
+def test_lista_vazia_gulosos():
+    for solver in (resolver_interval_guloso_termino, resolver_interval_guloso_valor):
+        res = solver([])
+        assert res.valor_total == 0
+        assert res.reservas_selecionadas == []
+        assert res.reservas_ordenadas == []
+
+
+def test_reserva_unica():
+    reservas = [criar(2, 6, 300, 1)]
+    for solver in (
+        resolver_interval_iterativo,
+        resolver_interval_memoizado,
+        resolver_interval_guloso_termino,
+        resolver_interval_guloso_valor,
+    ):
+        res = solver(reservas)
+        assert res.valor_total == 300
+        assert [r.id for r in res.reservas_selecionadas] == ["r1"]
+
+
+def test_reservas_conflito_total():
+    reservas = [criar(1, 10, 400, 1), criar(2, 8, 900, 2), criar(0, 12, 600, 3)]
+    for solver in (resolver_interval_iterativo, resolver_interval_memoizado):
+        res = solver(reservas)
+        assert res.valor_total == 900
+        assert [r.id for r in res.reservas_selecionadas] == ["r2"]
+        assert compativeis(res.reservas_selecionadas)
+
+    for solver in (resolver_interval_guloso_termino, resolver_interval_guloso_valor):
+        res = solver(reservas)
+        assert len(res.reservas_selecionadas) == 1
+        assert compativeis(res.reservas_selecionadas)
+
+
+def test_reservas_mesmo_horario():
+    reservas = [criar(4, 9, 200, 1), criar(4, 9, 750, 2), criar(4, 9, 500, 3)]
+    for solver in (resolver_interval_iterativo, resolver_interval_memoizado):
+        res = solver(reservas)
+        assert res.valor_total == 750
+        assert [r.id for r in res.reservas_selecionadas] == ["r2"]
+        assert compativeis(res.reservas_selecionadas)
+
+
+def test_metricas_interval_iterativo_e_memoizado():
+    reservas = [criar(1, 4, 200, 1), criar(2, 11, 1200, 2), criar(3, 7, 800, 3), criar(8, 12, 800, 4)]
+    it = resolver_interval_iterativo(reservas)
+    mm = resolver_interval_memoizado(reservas)
+
+    assert it.estados_totais == len(reservas)
+    assert it.estados_calculados == len(reservas)
+    assert mm.estados_totais == len(reservas)
+    assert mm.estados_calculados == len(reservas)
+    assert mm.chamadas_recursivas >= mm.estados_calculados
+    assert it.tempo_ms >= 0
+    assert mm.tempo_ms >= 0
+
+
 def test_reservas_encostadas_nao_conflitam():
     reservas = [criar(0, 5, 100, 1), criar(5, 10, 100, 2)]
     assert resolver_interval_iterativo(reservas).valor_total == 200

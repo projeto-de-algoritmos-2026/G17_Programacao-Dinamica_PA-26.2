@@ -68,7 +68,40 @@ table input { min-width: 90px; }
   outline-offset: -1px;
 }
 
+.tdp-nao-visitada {
+  text-align: center;
+  color: var(--tinta-suave);
+  background: repeating-linear-gradient(-45deg, var(--trilho) 0 4px, #fff 4px 8px);
+  outline: 1px dashed var(--linha-forte);
+}
+
 .tdp-caminho { outline: 2px solid var(--tinta); outline-offset: -2px; font-weight: 700; }
+
+.tdp-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.25rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.82rem;
+  color: var(--tinta-suave);
+}
+
+.tdp-legenda span { display: inline-flex; align-items: center; gap: 0.45rem; }
+
+.tdp-amostra {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--pd) 15%, #fff);
+}
+
+.tdp-amostra-caminho { outline: 2px solid var(--tinta); outline-offset: -2px; }
+.tdp-amostra-nao-visitada {
+  background: repeating-linear-gradient(-45deg, var(--trilho) 0 3px, #fff 3px 6px);
+  outline: 1px dashed var(--linha-forte);
+  outline-offset: -1px;
+}
 
 .tabela-dp figcaption, .cronograma figcaption { font-size: 0.875rem; color: var(--tinta-suave); max-width: 80ch; margin-top: 0.9rem; }
 
@@ -139,6 +172,96 @@ th.cg-marca { font-size: 0.75rem; }
 .passos li { margin: 0.3rem 0; }
 
 .conferencia { font-size: 0.875rem; color: var(--tinta-suave); margin-top: 2.5rem; }
+
+/* ---------- Comparador Iterativa vs. Memoizada ---------- */
+
+.campo-ajuda { font-size: 0.8rem; font-weight: 600; }
+.cor-erro { color: var(--erro); }
+
+.comparador-dp {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--linha);
+}
+
+.comparador-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.comparador-topo h3 { margin: 0; }
+
+.comparador-selo {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--pd-texto);
+  background: color-mix(in srgb, var(--pd) 10%, #fff);
+  border: 1px solid color-mix(in srgb, var(--pd) 25%, #fff);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+}
+
+.comparador-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 1rem;
+}
+
+.comparador-cartao {
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio);
+  padding: 1rem 1.1rem;
+  background: #fff;
+}
+
+.comparador-ativo {
+  border-color: var(--pd);
+  background: color-mix(in srgb, var(--pd) 4%, #fff);
+}
+
+.comparador-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.comparador-cabecalho h4 { font-size: 0.98rem; margin: 0; }
+
+.comparador-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--pd);
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+}
+
+.comparador-metricas {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.comparador-metricas > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  border-bottom: 1px solid var(--linha);
+  padding-bottom: 0.35rem;
+}
+
+.comparador-metricas > div:last-child { border-bottom: none; padding-bottom: 0; }
+.comparador-metricas dt { color: var(--tinta-suave); }
+.comparador-metricas dd { margin: 0; font-family: var(--mono); font-weight: 600; text-align: right; }
+.comparador-metricas dd small { color: var(--tinta-suave); font-weight: 400; }
 
 @media (max-width: 640px) {
   .placar-linha { grid-template-columns: 1fr auto; }

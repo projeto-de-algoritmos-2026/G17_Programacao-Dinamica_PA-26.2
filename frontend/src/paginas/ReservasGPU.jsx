@@ -2,12 +2,11 @@ import { useEffect, useState } from 'react'
 
 import { agendarGpus } from '../api/cliente.js'
 import Aviso from '../componentes/Aviso.jsx'
-import Conferencia from '../componentes/Conferencia.jsx'
 import CronogramaGPU from '../componentes/CronogramaGPU.jsx'
 import ListaPassos from '../componentes/ListaPassos.jsx'
 import Placar from '../componentes/Placar.jsx'
 import SeletorCenario from '../componentes/SeletorCenario.jsx'
-import SeletorModoDp from '../componentes/SeletorModoDp.jsx'
+import SeletorModoDp, { ComparadorModoDp } from '../componentes/SeletorModoDp.jsx'
 import usePresets from '../hooks/usePresets.js'
 import { formatarPercentual, formatarReais, paraInteiro } from '../utils/formatar.js'
 
@@ -23,7 +22,7 @@ function novaReserva() {
 }
 
 export default function ReservasGPU() {
-  const { presets, erro: erroPresets } = usePresets()
+  const { presets, erro: erroPresets, carregando: carregandoPresets } = usePresets()
   const [cenarioId, setCenarioId] = useState('')
   const [modoDp, setModoDp] = useState('iterativo')
   const [reservas, setReservas] = useState([])
@@ -51,11 +50,11 @@ export default function ReservasGPU() {
     setReservas((lista) => lista.map((r, i) => (i === indice ? { ...r, [campo]: valor } : r)))
   }
 
-  async function agendar() {
+  async function agendar(modo = modoDp) {
     setCarregando(true)
     setErro('')
     try {
-      const dados = await agendarGpus({ reservas, modo_dp: modoDp })
+      const dados = await agendarGpus({ reservas, modo_dp: modo })
       setResultado(dados)
     } catch (e) {
       setErro(e.message)
@@ -65,6 +64,11 @@ export default function ReservasGPU() {
     }
   }
 
+  function trocarModoDp(novoModo) {
+    setModoDp(novoModo)
+    if (resultado && reservas.length) agendar(novoModo)
+  }
+
   return (
     <div className="pagina">
       <header className="pagina-topo">
@@ -72,13 +76,14 @@ export default function ReservasGPU() {
         <p>Vários grupos querem usar a GPU do laboratório no mesmo dia. Quais pedidos aceitar para o dia render mais? Escalonamento de intervalos com peso.</p>
       </header>
 
+      <Aviso tipo="info">{carregandoPresets ? 'Carregando cenários do servidor…' : ''}</Aviso>
       <Aviso>{erroPresets}</Aviso>
 
       <section className="bloco">
         <h2>Dados</h2>
         <div className="grade-campos">
           {cenarios.length > 0 && <SeletorCenario cenarios={cenarios} valor={cenarioId} aoMudar={aplicarCenario} />}
-          <SeletorModoDp valor={modoDp} aoMudar={setModoDp} />
+          <SeletorModoDp valor={modoDp} aoMudar={trocarModoDp} consistencia={resultado?.consistencia_pd} />
         </div>
         {cenario && <p className="descricao-cenario">{cenario.descricao}</p>}
 
@@ -110,21 +115,22 @@ export default function ReservasGPU() {
         </div>
 
         <div className="acoes">
-          <button className="botao botao-secundario" onClick={() => setReservas((l) => [...l, novaReserva()])}>Adicionar pedido</button>
-          <button className="botao" onClick={agendar} disabled={carregando || !reservas.length}>
+          <button className="botao botao-secundario" onClick={() => setReservas((l) => [...l, novaReserva()])} disabled={carregandoPresets}>Adicionar pedido</button>
+          <button className="botao" onClick={() => agendar()} disabled={carregando || carregandoPresets || !reservas.length}>
             {carregando ? 'Calculando…' : 'Calcular'}
           </button>
         </div>
         <Aviso>{erro}</Aviso>
       </section>
 
-      {resultado && <Resultados resultado={resultado} />}
+      {resultado && <Resultados resultado={resultado} aoSelecionarModo={trocarModoDp} carregando={carregando} />}
     </div>
   )
 }
 
-function Resultados({ resultado }) {
+function Resultados({ resultado, aoSelecionarModo, carregando }) {
   const { pd, guloso_termino: termino, guloso_valor: valor, comparativo, consistencia_pd: consistencia } = resultado
+  const modoCalculado = consistencia?.abordagem_principal ?? (pd.algoritmo.includes('memoizado') ? 'memoizado' : 'iterativo')
   const melhorGuloso = Math.max(termino.valor_total, valor.valor_total)
   const pdVenceu = pd.valor_total > melhorGuloso
 
@@ -162,7 +168,12 @@ function Resultados({ resultado }) {
         ))}
       </div>
 
-      <Conferencia consistencia={consistencia} />
+      <ComparadorModoDp
+        consistencia={consistencia}
+        modoAtivo={modoCalculado}
+        aoSelecionar={aoSelecionarModo}
+        carregando={carregando}
+      />
     </section>
   )
 }

@@ -33,6 +33,7 @@ from backend.schemas.contratos import (
     ComparativoGPUs,
     ComparativoOrcamento,
     ConsistenciaPD,
+    MetricasAbordagemPD,
     OtimizarOrcamentoRequest,
     OtimizarOrcamentoResponse,
     PresetsResponse,
@@ -111,6 +112,31 @@ def _ganho_percentual(valor_pd: int, valor_base: int) -> float:
     return round(((valor_pd - valor_base) / valor_base) * 100, 2)
 
 
+def _metricas_pd(res: ResultadoKnapsack | ResultadoInterval) -> MetricasAbordagemPD:
+    return MetricasAbordagemPD(
+        valor_total=res.valor_total,
+        estados_calculados=res.estados_calculados,
+        estados_totais=res.estados_totais,
+        chamadas_recursivas=res.chamadas_recursivas,
+        tempo_ms=res.tempo_ms,
+    )
+
+
+def _montar_consistencia_pd(
+    modo_dp: str,
+    res_iterativo: ResultadoKnapsack | ResultadoInterval,
+    res_memoizado: ResultadoKnapsack | ResultadoInterval,
+) -> ConsistenciaPD:
+    return ConsistenciaPD(
+        abordagem_principal=modo_dp,
+        valor_iterativo=res_iterativo.valor_total,
+        valor_memoizado=res_memoizado.valor_total,
+        valores_iguais=res_iterativo.valor_total == res_memoizado.valor_total,
+        metricas_iterativo=_metricas_pd(res_iterativo),
+        metricas_memoizado=_metricas_pd(res_memoizado),
+    )
+
+
 @router.get("/presets", response_model=PresetsResponse)
 def obter_presets() -> PresetsResponse:
     catalogo = carregar_catalogo_aws()
@@ -172,12 +198,7 @@ def otimizar_orcamento(payload: OtimizarOrcamentoRequest) -> OtimizarOrcamentoRe
         pd_venceu=ganho_abs > 0,
         empate=ganho_abs == 0,
     )
-    consistencia = ConsistenciaPD(
-        abordagem_principal=payload.modo_dp,
-        valor_iterativo=res_iterativo.valor_total,
-        valor_memoizado=res_memoizado.valor_total,
-        valores_iguais=res_iterativo.valor_total == res_memoizado.valor_total,
-    )
+    consistencia = _montar_consistencia_pd(payload.modo_dp, res_iterativo, res_memoizado)
 
     return OtimizarOrcamentoResponse(
         pd=_knapsack_para_schema(res_pd),
@@ -218,12 +239,7 @@ def agendar_gpus(payload: AgendarGPUsRequest) -> AgendarGPUsResponse:
         ganho_percentual_valor=_ganho_percentual(res_pd.valor_total, res_valor.valor_total),
         pd_venceu_ambos=ganho_termino > 0 and ganho_valor > 0,
     )
-    consistencia = ConsistenciaPD(
-        abordagem_principal=payload.modo_dp,
-        valor_iterativo=res_iterativo.valor_total,
-        valor_memoizado=res_memoizado.valor_total,
-        valores_iguais=res_iterativo.valor_total == res_memoizado.valor_total,
-    )
+    consistencia = _montar_consistencia_pd(payload.modo_dp, res_iterativo, res_memoizado)
 
     return AgendarGPUsResponse(
         pd=_interval_para_schema(res_pd, reservas),

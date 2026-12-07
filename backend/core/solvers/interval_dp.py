@@ -1,3 +1,4 @@
+import time
 from bisect import bisect_right
 
 from backend.core.modelos import ReservaGPU, ResultadoInterval
@@ -49,6 +50,7 @@ def _reconstruir_intervalos(
 
 
 def resolver_interval_iterativo(reservas: list[ReservaGPU]) -> ResultadoInterval:
+    inicio_t = time.perf_counter()
     ordenadas = sorted(reservas, key=lambda r: (r.fim, r.inicio, r.id))
     n = len(ordenadas)
     predecessores = calcular_predecessores(ordenadas)
@@ -61,6 +63,7 @@ def resolver_interval_iterativo(reservas: list[ReservaGPU]) -> ResultadoInterval
         opt[j] = com_reserva if com_reserva > sem_reserva else sem_reserva
 
     selecionadas, passos = _reconstruir_intervalos(ordenadas, predecessores, opt)
+    tempo_ms = round((time.perf_counter() - inicio_t) * 1000, 3)
 
     return ResultadoInterval(
         algoritmo="interval_dp_iterativo",
@@ -70,16 +73,24 @@ def resolver_interval_iterativo(reservas: list[ReservaGPU]) -> ResultadoInterval
         predecessores=predecessores,
         vetor_opt=opt,
         passos_reconstrucao=passos,
+        estados_calculados=n,
+        estados_totais=n,
+        chamadas_recursivas=0,
+        tempo_ms=tempo_ms,
     )
 
 
 def resolver_interval_memoizado(reservas: list[ReservaGPU]) -> ResultadoInterval:
+    inicio_t = time.perf_counter()
     ordenadas = sorted(reservas, key=lambda r: (r.fim, r.inicio, r.id))
     n = len(ordenadas)
     predecessores = calcular_predecessores(ordenadas)
     memo: dict[int, int] = {0: 0}
+    chamadas = 0
 
     def m_compute(j: int) -> int:
+        nonlocal chamadas
+        chamadas += 1
         if j in memo:
             return memo[j]
 
@@ -92,6 +103,7 @@ def resolver_interval_memoizado(reservas: list[ReservaGPU]) -> ResultadoInterval
     valor_otimo = m_compute(n)
     opt = [memo.get(j, 0) for j in range(n + 1)]
     selecionadas, passos = _reconstruir_intervalos(ordenadas, predecessores, opt)
+    tempo_ms = round((time.perf_counter() - inicio_t) * 1000, 3)
 
     return ResultadoInterval(
         algoritmo="interval_dp_memoizado",
@@ -101,4 +113,8 @@ def resolver_interval_memoizado(reservas: list[ReservaGPU]) -> ResultadoInterval
         predecessores=predecessores,
         vetor_opt=opt,
         passos_reconstrucao=passos,
+        estados_calculados=sum(1 for k in memo if k > 0),
+        estados_totais=n,
+        chamadas_recursivas=chamadas,
+        tempo_ms=tempo_ms,
     )

@@ -21,11 +21,13 @@ function colunasDe(itens, orcamento) {
 // A tabela dp[i][w] que o backend calculou: linha i = primeiros i serviços,
 // coluna w = orçamento disponível. O tom de azul é o valor; o contorno é o
 // caminho que a reconstrução percorre para descobrir o que entrou.
+// No modo memoizado, células nunca visitadas (null) são sinalizadas com "—".
 export default function TabelaMochila({ tabela, itens, orcamento }) {
   if (!tabela?.length) return null
   const colunas = colunasDe(itens, orcamento)
   const { caminho, escolhidos } = reconstruirMochila(tabela, itens, orcamento)
-  const maior = Math.max(1, tabela[tabela.length - 1][orcamento])
+  const maior = Math.max(1, tabela[tabela.length - 1][orcamento] ?? 0)
+  const temNaoVisitadas = tabela.some((linha) => linha.some((v) => v === null || v === undefined))
 
   // célula do caminho -> coluna mais próxima na grade mostrada
   const noCaminho = new Set(
@@ -38,6 +40,13 @@ export default function TabelaMochila({ tabela, itens, orcamento }) {
 
   return (
     <figure className="tabela-dp">
+      <div className="tdp-legenda" aria-label="Legenda da tabela">
+        <span><i className="tdp-amostra tdp-amostra-caminho" /> Caminho da reconstrução</span>
+        {temNaoVisitadas && (
+          <span><i className="tdp-amostra tdp-amostra-nao-visitada" /> Estado não visitado (memoização sob demanda)</span>
+        )}
+      </div>
+
       <div className="tabela-dp-rolagem">
         <div className="tabela-dp-grade" style={{ gridTemplateColumns: `minmax(8rem, 14rem) repeat(${colunas.length}, minmax(3.2rem, 1fr))` }}>
           <span className="tdp-canto">serviço ↓ · orçamento →</span>
@@ -53,15 +62,20 @@ export default function TabelaMochila({ tabela, itens, orcamento }) {
               </span>
               {colunas.map((w, c) => {
                 const valor = linha[w]
+                const naoVisitada = valor === null || valor === undefined
                 const caminhoAqui = noCaminho.has(`${i}:${c}`)
                 return (
                   <span
                     key={w}
-                    className={`tdp-celula ${caminhoAqui ? 'tdp-caminho' : ''}`}
-                    style={{ '--t': valor / maior }}
-                    title={`dp[${i}][${w}] = ${formatarReais(valor)}`}
+                    className={`tdp-celula ${naoVisitada ? 'tdp-nao-visitada' : ''} ${caminhoAqui ? 'tdp-caminho' : ''}`}
+                    style={naoVisitada ? undefined : { '--t': valor / maior }}
+                    title={
+                      naoVisitada
+                        ? `dp[${i}][${w}] — não visitado (memoização sob demanda)`
+                        : `dp[${i}][${w}] = ${formatarReais(valor)}`
+                    }
                   >
-                    {numero.format(valor)}
+                    {naoVisitada ? '—' : numero.format(valor)}
                   </span>
                 )
               })}
@@ -73,6 +87,7 @@ export default function TabelaMochila({ tabela, itens, orcamento }) {
         Cada célula é o maior retorno possível usando só os primeiros <i>i</i> serviços com até <i>w</i> reais.
         A resposta fica no canto inferior direito. As células contornadas são o caminho de volta: onde o valor muda
         de uma linha para a de cima, o serviço daquela linha entrou.
+        {temNaoVisitadas && ' Células marcadas com “—” não precisaram ser calculadas pela memoização top-down.'}
         {amostrada && ' Algumas colunas foram omitidas para caber na tela.'}
       </figcaption>
     </figure>
