@@ -122,6 +122,7 @@ export default function ReservasGPU() {
     try {
       const dados = await agendarGpus({ reservas: lista, modo_dp: modo })
       setResultado(dados)
+      prontoParaAuto.current = true
     } catch (e) {
       setErro(e.message)
       setResultado(null)

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { formatarHora, formatarReais } from '../utils/formatar.js'
 
@@ -14,6 +14,11 @@ function conflitam(a, b) {
 export default function CronogramaGPU({ pd, termino, valor, horizonte = 24 }) {
   const [fixadoJ, setFixadoJ] = useState(null)
   const [hoverJ, setHoverJ] = useState(null)
+
+  useEffect(() => {
+    setFixadoJ(null)
+    setHoverJ(null)
+  }, [pd])
 
   const ordenadas = pd.reservas_ordenadas
   const aceitas = {

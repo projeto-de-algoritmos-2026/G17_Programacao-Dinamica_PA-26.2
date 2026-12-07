@@ -136,6 +136,7 @@ export default function Orcamento() {
   }
 
   function mudarOrdenacao(novoCriterio) {
+    if (resultado) prontoParaAuto.current = true
     setOrdenacao(novoCriterio)
     if (novoCriterio === 'original' && cenario) {
       const ordemBase = new Map(cenario.workloads.map((w, idx) => [w.id, idx]))
@@ -153,6 +154,7 @@ export default function Orcamento() {
     try {
       const dados = await otimizarOrcamento({ orcamento: orc, workloads: lista, modo_dp: modo })
       setResultado({ ...dados, itensCalculados: lista })
+      prontoParaAuto.current = true
     } catch (e) {
       setErro(e.message)
       setResultado(null)

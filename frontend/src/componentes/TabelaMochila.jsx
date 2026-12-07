@@ -64,13 +64,17 @@ export default function TabelaMochila({ tabela, itens, orcamento }) {
   const maior = Math.max(1, tabela[tabela.length - 1][orcamento] ?? 0)
   const temNaoVisitadas = tabela.some((linha) => linha.some((v) => v === null || v === undefined))
 
-  // célula do caminho -> coluna exata ou mais próxima na grade mostrada
-  const noCaminho = new Set(
-    caminho.map(([i, w]) => {
+  // célula do caminho -> coluna exata (no paginado) ou mais próxima (no resumo amostrado)
+  const noCaminho = new Set()
+  for (const [i, w] of caminho) {
+    const exata = colunas.indexOf(w)
+    if (exata !== -1) {
+      noCaminho.add(`${i}:${exata}`)
+    } else if (modoColunas === 'resumo') {
       const c = colunas.reduce((m, cw, k) => (Math.abs(cw - w) < Math.abs(colunas[m] - w) ? k : m), 0)
-      return `${i}:${c}`
-    }),
-  )
+      noCaminho.add(`${i}:${c}`)
+    }
+  }
   const amostrada = colunas.length < todasColunas.length
 
   return (
