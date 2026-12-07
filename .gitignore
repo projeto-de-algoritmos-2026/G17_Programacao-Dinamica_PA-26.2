@@ -1,0 +1,13 @@
+venv/
+env/
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.cache/
+.idea/
+.vscode/
+
+# Frontend
+node_modules/
+dist/

@@ -1,0 +1,80 @@
+{
+  "fonte": "Preços de referência da AWS EC2 (us-east-1, sob demanda), convertidos de dólar a R$ 5,50 por US$ 1 e arredondados para reais inteiros. O nome técnico de cada máquina fica em referencia_aws.",
+  "moeda": "R$",
+  "unidade_custo": "R$/mês",
+  "instancias": [
+    {
+      "instancia": "Básico",
+      "referencia_aws": "t3.medium",
+      "categoria": "Uso geral",
+      "vcpu": 2,
+      "ram_gb": 4,
+      "custo_mensal": 165,
+      "economia_reserva_1ano_mensal": 60,
+      "descricao": "Sites pequenos, bots e tarefas leves"
+    },
+    {
+      "instancia": "Padrão",
+      "referencia_aws": "m6i.large",
+      "categoria": "Uso geral",
+      "vcpu": 2,
+      "ram_gb": 8,
+      "custo_mensal": 385,
+      "economia_reserva_1ano_mensal": 143,
+      "descricao": "Sistemas web e envio de e-mails"
+    },
+    {
+      "instancia": "Rápido",
+      "referencia_aws": "c6i.xlarge",
+      "categoria": "Processamento",
+      "vcpu": 4,
+      "ram_gb": 8,
+      "custo_mensal": 682,
+      "economia_reserva_1ano_mensal": 258,
+      "descricao": "Relatórios, vídeos e cálculos pesados"
+    },
+    {
+      "instancia": "Muita memória",
+      "referencia_aws": "r6i.xlarge",
+      "categoria": "Memória",
+      "vcpu": 4,
+      "ram_gb": 32,
+      "custo_mensal": 1012,
+      "economia_reserva_1ano_mensal": 380,
+      "descricao": "Bancos de dados e painéis com muitos dados"
+    },
+    {
+      "instancia": "Com GPU",
+      "referencia_aws": "g5.xlarge",
+      "categoria": "GPU",
+      "vcpu": 4,
+      "ram_gb": 16,
+      "gpu": "1x NVIDIA A10G (24 GB)",
+      "custo_mensal": 4042,
+      "economia_reserva_1ano_mensal": 1540,
+      "descricao": "Chatbots e reconhecimento de imagens"
+    },
+    {
+      "instancia": "Com GPU maior",
+      "referencia_aws": "g5.2xlarge",
+      "categoria": "GPU",
+      "vcpu": 8,
+      "ram_gb": 32,
+      "gpu": "1x NVIDIA A10G (24 GB)",
+      "custo_mensal": 4868,
+      "economia_reserva_1ano_mensal": 1870,
+      "descricao": "Treinar modelos pequenos"
+    },
+    {
+      "instancia": "Supercomputador",
+      "referencia_aws": "p4d.24xlarge",
+      "categoria": "GPU",
+      "vcpu": 96,
+      "ram_gb": 1152,
+      "gpu": "8x NVIDIA A100 (40 GB)",
+      "custo_mensal": 131450,
+      "economia_reserva_1ano_mensal": 50050,
+      "descricao": "Treinar modelos enormes, com 8 GPUs"
+    }
+  ]
+}
